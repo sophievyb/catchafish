@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Поймай фишинг: детское издание</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #183945;
+  --bg2: #1d2f3a;
+  --orange: #f26721;
+  --orange-dark: #d44f0c;
+  --yellow: #f4d47f;
+  --white: #ffffff;
+  --light-text: #e0e0e0;
+  --sidebar-bg: #1a2e38;
+  --sidebar-active: #f26721;
+  --correct-bg: #1e4a2e;
+  --correct-border: #2e8540;
+  --wrong-bg: #4a1e2e;
+  --wrong-border: #d13447;
+  --card-bg: #1d3040;
+  --progress-bg: #dadada;
+}
+
+body {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--white);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== TOP BAR ===== */
+.topbar {
+  background: #111e26;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  height: 50px;
+  gap: 12px;
+  flex-shrink: 0;
+  border-bottom: 2px solid #f26721;
+  z-index: 100;
+}
+.topbar-title {
+  font-size: 14px;
+  color: var(--white);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.progress-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.progress-bar-outer {
+  flex: 1;
+  height: 8px;
+  background: #2e4454;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.progress-bar-inner {
+  height: 100%;
+  background: var(--orange);
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+.progress-label {
+  font-size: 12px;
+  color: var(--yellow);
+  width: 36px;
+  text-align: right;
+}
+.topbar-btn {
+  background: none;
+  border: 1px solid #3a5060;
+  color: var(--light-text);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.topbar-btn:hover { border-color: var(--orange); color: var(--orange); }
+
+/* ===== LAYOUT ===== */
+.app-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: 220px;
+  background: var(--sidebar-bg);
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 12px 0;
+  border-right: 1px solid #2a404e;
+}
+.sidebar-header {
+  font-size: 12px;
+  color: #88aabb;
+  text-transform: uppercase;
+  padding: 4px 16px 8px;
+  letter-spacing: 0.05em;
+}
+.toc-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  color: var(--light-text);
+  font-size: 13px;
+  padding: 8px 16px;
+  cursor: pointer;
+  line-height: 1.4;
+  transition: background 0.2s, color 0.2s;
+  border-left: 3px solid transparent;
+}
+.toc-item:hover:not(:disabled) {
+  background: rgba(242,103,33,0.12);
+  color: var(--white);
+}
+.toc-item.active {
+  color: var(--orange);
+  border-left-color: var(--orange);
+  font-weight: 600;
+  background: rgba(242,103,33,0.08);
+}
+.toc-item:disabled {
+  color: #3a5060;
+  cursor: default;
+}
+
+/* ===== MAIN CONTENT ===== */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.slide-area {
+  flex: 1;
+  overflow-y: auto;
+  position: relative;
+}
+
+.slide {
+  display: none;
+  min-height: 100%;
+  animation: fadeIn 0.3s ease;
+}
+.slide.active { display: flex; flex-direction: column; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
+
+/* ===== SLIDE LAYOUTS ===== */
+.slide-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: var(--bg);
+}
+
+.slide-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  padding: 40px 5vw;
+  gap: 5vw;
+}
+
+.slide-col-text {
+  flex: 1;
+  min-width: 0;
+}
+.slide-col-image {
+  flex: 0 0 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.slide-icon {
+  font-size: 8rem;
+  opacity: 0.85;
+}
+
+/* Typography */
+.heading-xl {
+  font-size: clamp(2rem, 6vmin, 4rem);
+  font-weight: 700;
+  color: var(--yellow);
+  line-height: 1.15;
+  margin-bottom: 16px;
+}
+.heading-lg {
+  font-size: clamp(1.4rem, 4vmin, 2.6rem);
+  font-weight: 700;
+  color: var(--yellow);
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+.p-text {
+  font-size: clamp(0.9rem, 2.2vmin, 1.1rem);
+  color: var(--white);
+  line-height: 1.6;
+  margin-bottom: 10px;
+}
+.p-strong { font-weight: 700; }
+
+/* ===== TRICK BUTTONS (Slide 3) ===== */
+.trick-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+.trick-btn {
+  background: rgba(242,103,33,0.15);
+  border: 2px solid var(--orange);
+  color: var(--white);
+  padding: 10px 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.2s;
+}
+.trick-btn:hover, .trick-btn.open {
+  background: rgba(242,103,33,0.3);
+}
+.trick-content {
+  display: none;
+  background: #1a3040;
+  border: 1px solid #2e5060;
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--light-text);
+}
+.trick-content.open { display: block; }
+
+/* ===== URL DEMO (Slide 4) ===== */
+.url-demo {
+  background: #111e26;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin: 16px 0;
+  font-family: monospace;
+  font-size: clamp(1rem, 2.5vmin, 1.4rem);
+  word-break: break-all;
+}
+.url-part { cursor: pointer; padding: 2px 4px; border-radius: 3px; transition: opacity 0.2s; }
+.url-part:hover { opacity: 0.8; }
+.url-scheme { color: #88bdab; }
+.url-domain { color: #f4d47f; font-weight: bold; font-size: 1.1em; }
+.url-path { color: #6495ed; }
+.url-tooltip {
+  display: none;
+  background: #f26721;
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  margin-top: 6px;
+}
+.url-tooltip.show { display: block; }
+
+/* ===== EXAMPLES (Slide 5/6/7) ===== */
+.example-container {
+  width: 100%;
+  padding: 20px 5vw;
+}
+.example-label {
+  font-size: 14px;
+  color: var(--yellow);
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+.redflag-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.redflag-btn {
+  position: absolute;
+  background: var(--orange);
+  border: none;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  font-weight: bold;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  transition: transform 0.2s, background 0.2s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+.redflag-btn:hover { transform: scale(1.2); background: #d44f0c; }
+.redflag-popup {
+  display: none;
+  position: absolute;
+  background: #fff;
+  color: #111;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  max-width: 220px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  z-index: 20;
+  line-height: 1.4;
+  border-left: 4px solid var(--orange);
+}
+.redflag-popup.show { display: block; }
+
+/* Mock email/browser */
+.mock-browser {
+  background: #2a2a2a;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  max-width: 480px;
+}
+.mock-browser-bar {
+  background: #3a3a3a;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mock-dot { width: 10px; height: 10px; border-radius: 50%; }
+.mock-dot.red { background: #ff5f57; }
+.mock-dot.yellow { background: #febc2e; }
+.mock-dot.green { background: #28c840; }
+.mock-url-bar {
+  background: #1a1a1a;
+  border-radius: 4px;
+  padding: 3px 10px;
+  font-size: 12px;
+  color: #aaa;
+  flex: 1;
+  font-family: monospace;
+}
+.mock-content {
+  padding: 0;
+  background: #1e1e1e;
+}
+.yt-popup {
+  background: linear-gradient(135deg, #1e1e1e, #252525);
+  padding: 16px;
+  color: white;
+}
+.yt-popup-title {
+  color: #f4d47f;
+  font-size: 15px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+.yt-popup-sub {
+  font-size: 12px;
+  color: #aaa;
+  margin-bottom: 14px;
+}
+.yt-btn {
+  background: #f26721;
+  border: none;
+  color: white;
+  padding: 8px 20px;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* Mock email */
+.mock-email {
+  background: #f9f9f9;
+  color: #222;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  max-width: 460px;
+  font-size: 13px;
+}
+.email-header {
+  background: #eee;
+  padding: 10px 14px;
+  border-bottom: 1px solid #ddd;
+}
+.email-field { margin-bottom: 4px; }
+.email-field span { font-weight: 600; color: #555; }
+.email-body {
+  padding: 14px;
+  line-height: 1.7;
+}
+.email-link { color: #1a73e8; text-decoration: underline; }
+
+/* Mock chat */
+.mock-chat {
+  background: #232323;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  max-width: 380px;
+}
+.chat-header {
+  background: #2a2a2a;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #3a3a3a;
+}
+.chat-avatar {
+  width: 30px; height: 30px;
+  background: var(--orange);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: bold; color: white;
+}
+.chat-name { font-size: 14px; color: white; font-weight: 600; }
+.chat-status { font-size: 11px; color: #88bdab; }
+.chat-messages { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.chat-msg {
+  background: #333;
+  border-radius: 12px 12px 12px 4px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #eee;
+  max-width: 85%;
+  line-height: 1.5;
+}
+.chat-msg a { color: #6495ed; }
+
+/* Mock SMS */
+.mock-sms {
+  background: #1c1c1e;
+  border-radius: 16px;
+  overflow: hidden;
+  max-width: 320px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+.sms-header {
+  background: #2c2c2e;
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: #aaa;
+  border-bottom: 1px solid #3a3a3a;
+}
+.sms-messages { padding: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.sms-msg {
+  background: #3a3a3c;
+  border-radius: 18px 18px 18px 4px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #fff;
+  max-width: 90%;
+  line-height: 1.5;
+}
+.sms-msg .highlight { color: #ff9f0a; font-weight: bold; }
+.sms-error { color: #ff453a; font-weight: bold; font-size: 12px; margin-top: 4px; padding: 0 4px; }
+
+/* Roblox mock */
+.mock-roblox {
+  background: #1a1a1a;
+  border-radius: 8px;
+  overflow: hidden;
+  max-width: 460px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+.roblox-tabs {
+  background: #111;
+  display: flex;
+  border-bottom: 1px solid #333;
+}
+.roblox-tab {
+  padding: 8px 14px;
+  font-size: 12px;
+  color: #888;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.roblox-tab.active { color: #00b3ff; border-bottom-color: #00b3ff; }
+.roblox-msg {
+  padding: 14px;
+  color: #ddd;
+  font-size: 13px;
+  line-height: 1.7;
+  border-bottom: 1px solid #2a2a2a;
+}
+.roblox-from { font-size: 11px; color: #888; margin-bottom: 8px; }
+.roblox-link { color: #6495ed; text-decoration: underline; }
+
+/* ===== PRACTICE ===== */
+.practice-area {
+  width: 100%;
+  padding: 24px 5vw;
+}
+.practice-counter {
+  font-size: 13px;
+  color: #88bdab;
+  margin-bottom: 8px;
+}
+.practice-title {
+  font-size: clamp(1rem, 3vmin, 1.4rem);
+  color: var(--yellow);
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+.practice-scenario {
+  display: none;
+}
+.practice-scenario.active { display: block; }
+
+.practice-choices {
+  display: flex;
+  gap: 12px;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+.choice-btn {
+  padding: 10px 22px;
+  border-radius: 6px;
+  border: 2px solid #3a5060;
+  background: rgba(255,255,255,0.04);
+  color: var(--white);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  font-weight: 600;
+}
+.choice-btn:hover:not(:disabled) { border-color: var(--orange); background: rgba(242,103,33,0.1); }
+.choice-btn:disabled { cursor: default; opacity: 0.6; }
+.choice-btn.correct { border-color: var(--correct-border); background: var(--correct-bg); }
+.choice-btn.wrong { border-color: var(--wrong-border); background: var(--wrong-bg); }
+
+.feedback-box {
+  display: none;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-top: 12px;
+  line-height: 1.6;
+}
+.feedback-box.show { display: block; }
+.feedback-box.correct-fb {
+  background: var(--correct-bg);
+  border: 1px solid var(--correct-border);
+}
+.feedback-box.wrong-fb {
+  background: var(--wrong-bg);
+  border: 1px solid var(--wrong-border);
+}
+.feedback-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.feedback-title.green { color: #2e8540; }
+.feedback-title.red { color: #d13447; }
+.feedback-text { font-size: 14px; color: var(--light-text); }
+
+.next-scenario-btn {
+  display: none;
+  margin-top: 12px;
+  background: var(--orange);
+  border: none;
+  color: white;
+  padding: 10px 22px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.next-scenario-btn:hover { background: var(--orange-dark); }
+.next-scenario-btn.show { display: inline-block; }
+
+.practice-dots {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.practice-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: #2e4454;
+  transition: background 0.3s;
+}
+.practice-dot.done { background: var(--orange); }
+.practice-dot.current { background: var(--yellow); }
+
+/* ===== QUIZ ===== */
+.quiz-area {
+  width: 100%;
+  padding: 24px 5vw;
+}
+.quiz-counter {
+  font-size: 13px;
+  color: #88bdab;
+  margin-bottom: 8px;
+}
+.quiz-question-title {
+  font-size: clamp(1rem, 3vmin, 1.3rem);
+  color: var(--yellow);
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+.quiz-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+}
+.quiz-choice {
+  background: rgba(255,255,255,0.04);
+  border: 2px solid #3a5060;
+  color: var(--white);
+  padding: 12px 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s, background 0.2s;
+}
+.quiz-choice:hover:not(:disabled) { border-color: var(--orange); background: rgba(242,103,33,0.1); }
+.quiz-choice.selected { border-color: var(--orange); background: rgba(242,103,33,0.15); }
+.quiz-choice.correct { border-color: var(--correct-border); background: var(--correct-bg); }
+.quiz-choice.wrong { border-color: var(--wrong-border); background: var(--wrong-bg); }
+.quiz-choice:disabled { cursor: default; }
+
+.quiz-submit-btn {
+  margin-top: 14px;
+  background: var(--orange);
+  border: none;
+  color: white;
+  padding: 10px 24px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.quiz-submit-btn:disabled { opacity: 0.5; cursor: default; }
+.quiz-submit-btn:hover:not(:disabled) { background: var(--orange-dark); }
+
+.quiz-next-btn {
+  display: none;
+  margin-top: 10px;
+  margin-left: 10px;
+  background: transparent;
+  border: 2px solid var(--orange);
+  color: var(--orange);
+  padding: 10px 24px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.quiz-next-btn:hover { background: rgba(242,103,33,0.1); }
+.quiz-next-btn.show { display: inline-block; }
+
+/* ===== RESULTS ===== */
+.results-area {
+  text-align: center;
+  padding: 30px 5vw;
+}
+.results-score {
+  font-size: clamp(2.5rem, 8vmin, 5rem);
+  font-weight: 700;
+  color: var(--yellow);
+}
+.results-stars {
+  font-size: 2rem;
+  margin: 12px 0;
+}
+.results-message {
+  font-size: 1.1rem;
+  color: var(--light-text);
+  margin-bottom: 20px;
+}
+
+/* ===== CONGRATS ===== */
+.congrats-content {
+  text-align: center;
+  padding: 30px 5vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+  width: 100%;
+  max-width: 700px;
+}
+.rule-card {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid #2e5060;
+  border-radius: 8px;
+  padding: 14px;
+  text-align: left;
+}
+.rule-icon { font-size: 1.6rem; margin-bottom: 8px; }
+.rule-title { font-size: 13px; font-weight: 700; color: var(--yellow); margin-bottom: 4px; }
+.rule-text { font-size: 12px; color: var(--light-text); line-height: 1.5; }
+
+/* ===== CONTROLS ===== */
+.controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: #111e26;
+  border-top: 1px solid #2a404e;
+  flex-shrink: 0;
+}
+.ctrl-btn {
+  background: var(--orange);
+  border: none;
+  color: white;
+  padding: 10px 22px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.2s;
+}
+.ctrl-btn:hover { background: var(--orange-dark); }
+.ctrl-btn:disabled { background: #2e4454; color: #5a7080; cursor: default; }
+.ctrl-btn.ghost {
+  background: transparent;
+  border: 2px solid var(--orange);
+  color: var(--orange);
+}
+.ctrl-btn.ghost:hover { background: rgba(242,103,33,0.1); }
+.ctrl-btn.ghost:disabled { border-color: #2e4454; color: #5a7080; }
+
+/* ===== NOTICE BOXES ===== */
+.notice {
+  border-left: 4px solid var(--orange);
+  background: rgba(242,103,33,0.1);
+  border-radius: 0 6px 6px 0;
+  padding: 10px 14px;
+  margin: 10px 0;
+  font-size: 13px;
+  color: var(--light-text);
+  line-height: 1.5;
+}
+.notice.safe {
+  border-left-color: var(--correct-border);
+  background: rgba(46,133,64,0.1);
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2e4454; border-radius: 3px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 700px) {
+  .sidebar { display: none; }
+  .slide-content { flex-direction: column; }
+  .slide-col-image { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-title">🎣 Поймай фишинг: детское издание</div>
+  <div class="progress-wrap">
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="progressBar" style="width:0%"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">0%</div>
+  </div>
+</div>
+
+<div class="app-body">
+
+<!-- SIDEBAR -->
+<nav class="sidebar" aria-label="Оглавление">
+  <div class="sidebar-header">Оглавление</div>
+  <button class="toc-item" onclick="goToSlide(0)" id="toc-0">Поймай фишинг: детское издание</button>
+  <button class="toc-item active" onclick="goToSlide(1)" id="toc-1">Введение</button>
+  <button class="toc-item" onclick="goToSlide(2)" id="toc-2">Кто такие мошенники?</button>
+  <button class="toc-item" onclick="goToSlide(3)" id="toc-3">Как они обманывают?</button>
+  <button class="toc-item" onclick="goToSlide(4)" id="toc-4">Видео — понимаем ссылки</button>
+  <button class="toc-item" onclick="goToSlide(5)" id="toc-5">Примеры</button>
+  <button class="toc-item" onclick="goToSlide(6)" id="toc-6">Реклама на YouTube</button>
+  <button class="toc-item" onclick="goToSlide(7)" id="toc-7">Чат в Roblox</button>
+  <button class="toc-item" onclick="goToSlide(8)" id="toc-8">Практика: распознай мошенника</button>
+  <button class="toc-item" onclick="goToSlide(9)" id="toc-9">Тест</button>
+  <button class="toc-item" onclick="goToSlide(10)" id="toc-10">Поздравляем!</button>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="slide-area" id="slideArea">
+
+    <!-- SLIDE 0: TITLE -->
+    <div class="slide" id="slide-0">
+      <div class="slide-content" style="justify-content:center; text-align:center; flex-direction:column; padding-top:60px;">
+        <div style="font-size:5rem; margin-bottom:20px;">🎣</div>
+        <h1 class="heading-xl" style="font-size:clamp(1.8rem,6vmin,3.5rem); margin-bottom:12px;">Поймай фишинг</h1>
+        <div style="font-size:clamp(1rem,3vmin,1.6rem); color:#88bdab; margin-bottom:30px;">Детское издание</div>
+        <p class="p-text" style="max-width:500px; text-align:center; margin:0 auto;">Узнай, как мошенники пытаются тебя обмануть онлайн, и научись их распознавать.</p>
+      </div>
+    </div>
+
+    <!-- SLIDE 1: INTRODUCTION -->
+    <div class="slide active" id="slide-1">
+      <div class="slide-content">
+        <div class="slide-col-text">
+          <h1 class="heading-xl">Введение</h1>
+          <p class="p-text">В этом тренажёре мы объясним, как мошенники пытаются тебя обмануть и заставить попасться на их уловки.</p>
+          <p class="p-text">В конце модуля проверь свои знания с помощью небольшого теста.</p>
+          <div style="margin-top:24px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:#88bdab;">
+              <span style="color:var(--orange);">📌</span> Введение
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:#88bdab;">
+              <span style="color:var(--orange);">🕵️</span> Кто такие мошенники?
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:#88bdab;">
+              <span style="color:var(--orange);">🎭</span> Как они обманывают?
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:#88bdab;">
+              <span style="color:var(--orange);">🔗</span> Понимаем ссылки
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:#88bdab;">
+              <span style="color:var(--orange);">🎯</span> Практика и тест
+            </div>
+          </div>
+        </div>
+        <div class="slide-col-image">
+          <div class="slide-icon">🎣</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 2: WHO ARE SCAMMERS -->
+    <div class="slide" id="slide-2">
+      <div class="slide-content">
+        <div class="slide-col-text">
+          <h1 class="heading-xl">Кто такие<br>мошенники?</h1>
+          <p class="p-text">Киберпреступники — это онлайн-мошенники. Вместо того чтобы грабить твой дом, они пытаются взломать твои аккаунты или украсть информацию и деньги тебя или твоих родителей.</p>
+          <p class="p-text">Они делают это, заставляя тебя нажимать на вредоносные ссылки или скачивать файлы, которые могут заразить твоё устройство.</p>
+          <p class="p-text">Они часто <strong>притворяются кем-то, кому ты доверяешь</strong> — другом, социальной сетью, известным блогером или сотрудником игровой платформы.</p>
+          <div class="notice">💡 Научись распознавать их уловки и защити себя!</div>
+        </div>
+        <div class="slide-col-image">
+          <div class="slide-icon">🕵️‍♂️</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 3: HOW THEY TRICK YOU -->
+    <div class="slide" id="slide-3">
+      <div class="slide-content">
+        <div class="slide-col-text">
+          <h1 class="heading-xl">Как они<br>обманывают?</h1>
+          <p class="p-text">У мошенников есть несколько излюбленных приёмов. Давай разберём самые популярные — и узнаем, как их избежать.</p>
+          <p class="p-text p-strong" style="color:var(--yellow); margin-top:12px;">Нажми на каждую кнопку, чтобы узнать больше:</p>
+          <div class="trick-buttons">
+            <div>
+              <button class="trick-btn" onclick="toggleTrick(this, 'trick1')">
+                <i class="fas fa-link" style="color:var(--orange); margin-right:8px;"></i>Приём 1 — Вредоносная ссылка или вложение
+              </button>
+              <div class="trick-content" id="trick1">
+                Мошенники присылают ссылки или файлы, которые кажутся безобидными. На самом деле они могут заразить твоё устройство или украсть твои пароли. <strong>Никогда не нажимай на ссылки от незнакомцев!</strong>
+              </div>
+            </div>
+            <div>
+              <button class="trick-btn" onclick="toggleTrick(this, 'trick2')">
+                <i class="fas fa-download" style="color:var(--orange); margin-right:8px;"></i>Приём 2 — Скачивание вредоносной программы
+              </button>
+              <div class="trick-content" id="trick2">
+                Всплывающие окна или сайты предлагают скачать «бесплатную игру» или «читерский мод». Внутри может быть вирус. <strong>Скачивай только из официальных источников: App Store, Google Play, официальные сайты.</strong>
+              </div>
+            </div>
+            <div>
+              <button class="trick-btn" onclick="toggleTrick(this, 'trick3')">
+                <i class="fas fa-user-secret" style="color:var(--orange); margin-right:8px;"></i>Приём 3 — Кража личных данных
+              </button>
+              <div class="trick-content" id="trick3">
+                Мошенники просят твоё имя, адрес, номер телефона или пароль, притворяясь известными компаниями или «конкурсами». <strong>Никогда не давай личную информацию незнакомцам онлайн!</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-col-image">
+          <div class="slide-icon">🎭</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 4: UNDERSTANDING LINKS -->
+    <div class="slide" id="slide-4">
+      <div class="slide-content" style="flex-direction:column; align-items:flex-start; max-width:720px; margin:0 auto;">
+        <h1 class="heading-xl">Видео — понимаем ссылки</h1>
+        <p class="p-text">Умение читать ссылки помогает понять, куда ты на самом деле попадёшь. Нажми на части ссылки, чтобы узнать, что они значат:</p>
+        <div class="url-demo" id="urlDemo">
+          <span class="url-part url-scheme" onclick="showTooltip('t-scheme')">https://</span><span class="url-part url-domain" onclick="showTooltip('t-domain')">roblox.com</span><span class="url-part url-path" onclick="showTooltip('t-path')">/free-robux?code=12345</span>
+        </div>
+        <div class="url-tooltip" id="t-scheme">🔒 <strong>Протокол (https://)</strong> — «s» означает безопасное соединение. Но это не гарантирует, что сайт честный!</div>
+        <div class="url-tooltip" id="t-domain">🌐 <strong>Домен (roblox.com)</strong> — это самая важная часть! Именно она показывает, на каком сайте ты находишься. Проверяй её очень внимательно.</div>
+        <div class="url-tooltip" id="t-path">📄 <strong>Путь (/free-robux...)</strong> — страница или раздел внутри сайта. Подозрительные слова вроде «free», «hack», «cheat» — плохой знак.</div>
+
+        <div style="margin-top:20px; width:100%;">
+          <p class="p-text p-strong" style="color:var(--yellow);">⚠️ А вот опасная ссылка:</p>
+          <div class="url-demo" style="margin-top:8px;">
+            <span class="url-part url-scheme" style="color:#88bdab;">http://</span><span class="url-part" style="color:#d13447; font-weight:bold; cursor:default;">rob1ox-free.ru</span><span class="url-part url-path" style="cursor:default;">/get-robux</span>
+          </div>
+          <div class="notice" style="margin-top:10px;">❌ <strong>rob1ox-free.ru</strong> — это не Roblox! Мошенники заменяют «l» на «1» (единицу), чтобы обмануть тебя. Всегда проверяй домен очень внимательно!</div>
+        </div>
+
+        <div class="notice safe" style="margin-top:12px;">
+          ✅ <strong>Запомни:</strong> наведи мышку на ссылку, не нажимая — в нижнем левом углу браузера появится настоящий адрес, куда она ведёт.
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 5: EXAMPLES -->
+    <div class="slide" id="slide-5">
+      <div class="slide-content">
+        <div class="slide-col-text" style="max-width:600px;">
+          <h1 class="heading-xl">Примеры</h1>
+          <p class="p-text">Давай рассмотрим несколько реальных примеров мошенничества и поймём, почему так важно проверять ссылки и куда они ведут.</p>
+          <p class="p-text">На следующих слайдах ты увидишь:</p>
+          <div style="margin-top:16px; display:flex; flex-direction:column; gap:10px;">
+            <div class="notice">
+              📺 <strong>Реклама на YouTube</strong> — фейковое всплывающее окно с предложением скачать игру
+            </div>
+            <div class="notice">
+              🎮 <strong>Чат в Roblox</strong> — сообщение о «бесплатных Robux» от незнакомца
+            </div>
+          </div>
+          <p class="p-text" style="margin-top:16px;">Нажми кнопки с номерами, чтобы увидеть <span style="color:var(--orange); font-weight:bold;">красные флаги</span> — признаки мошенничества.</p>
+        </div>
+        <div class="slide-col-image">
+          <div class="slide-icon">🚩</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 6: YOUTUBE ADVERT -->
+    <div class="slide" id="slide-6">
+      <div class="example-container">
+        <h2 class="heading-lg" style="margin-bottom:8px;">Реклама на YouTube</h2>
+        <p class="p-text" style="margin-bottom:16px;">Нажми на кнопки с номерами, чтобы увидеть красные флаги:</p>
+        <div style="display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start;">
+          <div style="position:relative; display:inline-block;">
+            <!-- Mock YouTube popup ad -->
+            <div class="mock-browser" style="max-width:420px;">
+              <div class="mock-browser-bar">
+                <div class="mock-dot red"></div>
+                <div class="mock-dot yellow"></div>
+                <div class="mock-dot green"></div>
+                <div class="mock-url-bar">youtube.com/watch?v=...</div>
+              </div>
+              <div class="mock-content">
+                <div style="background:#282828; padding:12px; border-bottom:1px solid #3a3a3a;">
+                  <div style="background:#ff0000; color:white; padding:4px 8px; border-radius:3px; font-size:11px; font-weight:bold; display:inline-block; margin-bottom:8px;">▶ YouTube</div>
+                  <div style="font-size:12px; color:#aaa;">Воспроизведение...</div>
+                </div>
+                <!-- Popup overlay -->
+                <div style="background:#1a1a2e; border:2px solid #f26721; padding:16px; position:relative;">
+                  <div style="background:#f4d47f; color:#111; font-weight:bold; font-size:13px; padding:6px 10px; border-radius:4px; margin-bottom:10px; display:inline-block;">🎮 СКАЧАТЬ MINECRAFT БЕСПЛАТНО!</div>
+                  <div style="font-size:12px; color:#ccc; margin-bottom:4px;">Minecraft Free Mobile vs PC 2024</div>
+                  <div style="font-size:11px; color:#888; margin-bottom:12px;">mine-free38.ru ⭐⭐⭐⭐ Бесплатно</div>
+                  <div style="background:#f26721; color:white; padding:8px 16px; border-radius:4px; font-size:13px; font-weight:bold; display:inline-block; cursor:pointer;">УСТАНОВИТЬ СЕЙЧАС</div>
+                </div>
+                <div style="background:#1a1a2e; border:1px solid #3a3a3a; border-top:none; padding:12px; position:relative;">
+                  <div style="font-size:11px; color:#888; margin-bottom:6px;">РЕКЛАМА</div>
+                  <div style="font-size:12px; color:#ddd; font-weight:bold;">Очиститель телефона — Освободи место</div>
+                  <div style="font-size:11px; color:#aaa;">Удаляет ненужные файлы. Рейтинг 4.6 ⭐ Бесплатно</div>
+                </div>
+              </div>
+            </div>
+            <!-- Red flag buttons -->
+            <button class="redflag-btn" style="top:92px; left:8px;" onclick="showFlag('yt-flag1', this)">1</button>
+            <div class="redflag-popup" id="yt-flag1" style="top:130px; left:8px; max-width:230px;">
+              🚩 <strong>Слишком заманчивое предложение!</strong> «Бесплатно скачать Minecraft» через всплывающее окно — почти всегда мошенничество. Скачивай только из официальных магазинов.
+            </div>
+            <button class="redflag-btn" style="top:130px; right:8px;" onclick="showFlag('yt-flag2', this)">2</button>
+            <div class="redflag-popup" id="yt-flag2" style="top:168px; right:8px; max-width:220px;">
+              🚩 <strong>Подозрительный сайт!</strong> «mine-free38.ru» — не официальный сайт Minecraft. Настоящий сайт: minecraft.net
+            </div>
+            <button class="redflag-btn" style="bottom:55px; left:8px;" onclick="showFlag('yt-flag3', this)">3</button>
+            <div class="redflag-popup" id="yt-flag3" style="bottom:93px; left:8px; max-width:240px;">
+              🚩 <strong>Реклама «Очистителя»!</strong> Всплывающая реклама с кнопкой «Скачать» — классический способ распространения вирусов. Никогда не нажимай!
+            </div>
+          </div>
+          <div style="max-width:260px;">
+            <div class="notice" style="margin-bottom:10px;">
+              ⚠️ <strong>Запомни:</strong> настоящие игры не скачиваются из всплывающих окон на сайтах видео. Используй только App Store, Google Play или официальный сайт.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 7: ROBLOX CHAT -->
+    <div class="slide" id="slide-7">
+      <div class="example-container">
+        <h2 class="heading-lg" style="margin-bottom:8px;">Чат в Roblox</h2>
+        <p class="p-text" style="margin-bottom:16px;">Нажми на кнопки с номерами, чтобы увидеть красные флаги:</p>
+        <div style="display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start;">
+          <div style="position:relative; display:inline-block;">
+            <div class="mock-roblox" style="max-width:440px;">
+              <div style="background:#1a1a1a; padding:8px 14px; display:flex; align-items:center; gap:8px; border-bottom:1px solid #333;">
+                <div style="font-size:16px; font-weight:bold; color:#00b3ff;">ROBLOX</div>
+                <div style="font-size:10px; color:#888; margin-left:auto;">villy8989</div>
+              </div>
+              <div class="roblox-tabs">
+                <div class="roblox-tab active">Входящие</div>
+                <div class="roblox-tab">Отправленные</div>
+                <div class="roblox-tab">Новости</div>
+                <div class="roblox-tab">Архив</div>
+              </div>
+              <div class="roblox-msg">
+                <div class="roblox-from">от: villy8989 · сегодня</div>
+                <div style="background:#f4d47f; color:#111; font-weight:bold; font-size:13px; padding:6px 10px; border-radius:4px; margin-bottom:10px; display:inline-block;">
+                  🎉 ТЕБЕ ПОЛАГАЕТСЯ 35 000 ROBUX БЕСПЛАТНО!
+                </div>
+                <p>Как подарок за участие в игре, мы дарим 35 000 Robux бесплатно всем, кто пройдёт короткий опрос о Roblox по адресу:</p>
+                <p style="margin-top:8px;"><a class="roblox-link" href="#">https://wantsurvey.com/free_robux</a></p>
+                <p style="margin-top:8px; font-size:11px; color:#888;">Ответь или добавь в архив</p>
+              </div>
+            </div>
+            <!-- Red flag buttons -->
+            <button class="redflag-btn" style="top:85px; right:8px;" onclick="showFlag('rb-flag1', this)">1</button>
+            <div class="redflag-popup" id="rb-flag1" style="top:120px; right:8px;">
+              🚩 <strong>«Бесплатные Robux»!</strong> Roblox никогда не раздаёт Robux через личные сообщения. Это 100% мошенничество.
+            </div>
+            <button class="redflag-btn" style="bottom:65px; left:8px;" onclick="showFlag('rb-flag2', this)">2</button>
+            <div class="redflag-popup" id="rb-flag2" style="bottom:100px; left:8px;">
+              🚩 <strong>Подозрительная ссылка!</strong> «wantsurvey.com» — это не сайт Roblox. Официальный сайт: roblox.com. Эта ссылка ведёт на мошеннический сайт.
+            </div>
+            <button class="redflag-btn" style="top:50px; left:8px;" onclick="showFlag('rb-flag3', this)">3</button>
+            <div class="redflag-popup" id="rb-flag3" style="top:85px; left:8px;">
+              🚩 <strong>Незнакомый отправитель!</strong> «villy8989» — кто это? Ты знаешь этого человека лично? Мошенники создают фейковые аккаунты.
+            </div>
+          </div>
+          <div style="max-width:240px;">
+            <div class="notice">
+              ⚠️ <strong>Запомни:</strong> настоящий Roblox никогда не пришлёт тебе Robux через сообщение и не попросит проходить опросы. Если предложение слишком хорошо — это ловушка!
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 8: PRACTICE -->
+    <div class="slide" id="slide-8">
+      <div class="practice-area">
+        <h2 class="heading-lg">Практика: распознай мошенника</h2>
+        <p class="p-text p-strong" style="color:var(--yellow);">Как играть</p>
+        <p class="p-text">Посмотри на примеры писем, сообщений и постов. По подсказкам реши — настоящее это или мошенничество.</p>
+        <p class="p-text">Наведи мышку на ссылки, чтобы увидеть, куда они ведут на самом деле. Выбери ответ и нажми «Отправить».</p>
+
+        <div class="practice-dots" id="practiceDots" style="margin-top:16px;"></div>
+
+        <!-- SCENARIO 1: Free iPhone SMS -->
+        <div class="practice-scenario active" id="prac-0">
+          <div class="practice-counter">1 из 8</div>
+          <div class="practice-title">📱 Бесплатный телефон — в чём подвох?</div>
+          <div style="position:relative; display:inline-block;">
+            <div class="mock-sms">
+              <div class="sms-header">SMS · Неизвестный номер</div>
+              <div class="sms-messages">
+                <div class="sms-msg">
+                  Поздравляем! Ты выиграл <span class="highlight">iPhone бесплатно</span> за прохождение онлайн-опроса.<br><br>
+                  Подтверди свою личность, ответив сейчас. У тебя <span class="highlight">только 24 часа</span>, иначе приз достанется другому.<br><br>
+                  Хорошо сделяно! Спасибо!
+                </div>
+                <div class="sms-error">⚠ Ошибки в тексте: «сделяно» вместо «сделано»</div>
+              </div>
+            </div>
+          </div>
+          <div class="practice-choices">
+            <button class="choice-btn" onclick="checkAnswer(0, false, this)">✅ Настоящее. Беру телефон!</button>
+            <button class="choice-btn" onclick="checkAnswer(0, true, this)">🚩 Мошенничество</button>
+          </div>
+          <div class="feedback-box correct-fb" id="fb-correct-0">
+            <div class="feedback-title green">✓ Правильно!</div>
+            <div class="feedback-text">Будь осторожен со всем, что звучит слишком хорошо. Если сообщение вызывает волнение или страх — это тревожный знак. Здесь к тебе не обращаются по имени, есть орфографические ошибки, и оно от незнакомца.</div>
+          </div>
+          <div class="feedback-box wrong-fb" id="fb-wrong-0">
+            <div class="feedback-title red">✗ Ой!</div>
+            <div class="feedback-text">Будь осторожен со всем, что звучит слишком хорошо. Если сообщение вызывает волнение или страх — это тревожный знак. Здесь к тебе не обращаются по имени, есть орфографические ошибки, и оно от незнакомца.</div>
+          </div>
+          <button class="next-scenario-btn" id="next-0" onclick="nextScenario(1)">Следующий →</button>
+        </div>
+
+        <!-- SCENARIO 2: Robux chat -->
+        <div class="practice-scenario" id="prac-1">
+          <div class="practice-counter">2 из 8</div>
+          <div class="practice-title">🎮 Безлимитные Robux в чате — правда?</div>
+          <div class="mock-chat" style="max-width:360px;">
+            <div class="chat-header">
+              <div class="chat-avatar">C</div>
+              <div>
+                <div class="chat-name">chatfriend@22</div>
+                <div class="chat-status">в сети</div>
+              </div>
+            </div>
+            <div class="chat-messages">
+              <div class="chat-msg">Смотри, это реально работает! Получи безлимитные Robux 👉 <a href="#" title="bitly-url.com — неизвестный сайт!">bitly-url.com</a></div>
+              <div style="font-size:11px; color:#888; padding:2px 4px;">сегодня</div>
+            </div>
+          </div>
+          <div class="practice-choices">
+            <button class="choice-btn" onclick="checkAnswer(1, false, this)">✅ Настоящее. Жми на ссылку!</button>
+            <button class="choice-btn" onclick="checkAnswer(1, true, this)">🚩 Мошенничество</button>
+          </div>
+          <div class="feedback-box correct-fb" id="fb-correct-1">
+            <div class="feedback-title green">✓ Правильно!</div>
+            <div class="feedback-text">Это сообщение от онлайн-«друга», которого ты, возможно, не знаешь лично — им может быть кто угодно. Ты не можешь увидеть, куда ведёт ссылка bitly-url.com. Будь осторожен и думай, прежде чем нажимать на незнакомые ссылки.</div>
+          </div>
+          <div class="feedback-box wrong-fb" id="fb-wrong-1">
+            <div class="feedback-title red">✗ Ой!</div>
+            <div class="feedback-text">Это сообщение от онлайн-«друга», которого ты, возможно, не знаешь лично — им может быть кто угодно. Ты не можешь увидеть, куда ведёт ссылка bitly-url.com. Будь осторожен и думай, прежде чем нажимать на незнакомые ссылки.</div>
+          </div>
+          <button class="next-scenario-btn" id="next-1" onclick="nextScenario(2)">Следующий →</button>
+        </div>
+
+        <!-- SCENARIO 3: Giveaway / address -->
+        <div class="practice-scenario" id="prac-2">
+          <div class="practice-counter">3 из 8</div>
+          <div class="practice-title">🎁 Конкурс! Выиграй бесплатный приз... или нет?</div>
+          <div class="mock-email">
+            <div class="email-header">
+              <div class="email-field"><span>От:</span> info@cellphonegroup-giveaway.com</div>
+              <div class="email-field"><span>Кому:</span> тебе</div>
+              <div class="email-field"><span>Тема:</span> Бесплатные образцы по почте — введи адрес</div>
+            </div>
+            <div class="email-body">
+              <p><strong>CellPhone Group</strong> дарит тебе бесплатные образцы по почте!</p>
+              <p style="margin-top:8px;">Введи свой адрес <a class="email-link" href="#" title="freesamples-promo.ru — не официальный сайт!">здесь</a> — и получи подарок.</p>
+            </div>
+          </div>
+          <div class="practice-choices">
+            <button class="choice-btn" onclick="checkAnswer(2, false, this)">✅ Настоящее. Ввожу адрес!</button>
+            <button class="choice-btn" onclick="checkAnswer(2, true, this)">🚩 Мошенничество</button>
+          </div>
+          <div class="feedback-box correct-fb" id="fb-correct-2">
+            <div class="feedback-title green">✓ Правильно!</div>
+            <div class="feedback-text">«Бесплатно» почти всегда значит «подозрительно». Ссылка ведёт на неизвестный адрес. Можешь ли ты погуглить «CellPhone Group», чтобы проверить, существует ли эта организация? Никогда не давай свой домашний адрес незнакомцам!</div>
+          </div>
+          <div class="feedback-box wrong-fb" id="fb-wrong-2">
+            <div class="feedback-title red">✗ Ой!</div>
+            <div class="feedback-text">«Бесплатно» почти всегда значит «подозрительно». Ссылка ведёт на неизвестный адрес. Можешь ли ты погуглить «CellPhone Group», чтобы проверить, существует ли эта организация? Никогда не давай свой домашний адрес незнакомцам!</div>
+          </div>
+          <button class="next-scenario-btn" id="next-2" onclick="nextScenario(3)">Следующий →</button>
+        </div>
+
+        <!-- SCENARIO 4: Movie agent -->
+        <div class="practice-scenario" id="prac-3">
+          <div class="practice-counter">4 из 8</div>
+          <div class="practice-title">🎬 Хочешь сняться в кино?</div>
+          <div class="mock-email">
+            <div class="email-header">
+              <div class="email-field"><span>От:</span> movie_buzzz@film-agent.com</div>
+              <div class="email-field"><span>Тема:</span> Тебя приглашают на кастинг!</div>
+            </div>
+            <div class="email-body">
+              <p>Здравствуй, Талант,</p>
+              <p style="margin-top:8px;">Поздравляем, тебя пригласили на наш кастинг в следующем месяце. После кастинга лучших участников пригласят на съёмки.</p>
+              <p style="margin-top:8px;">Я подам твоё портфолио в студию. Зарегистрируйся за единовременный взнос <strong style="color:#d13447;">99$</strong> и получи роль своей мечты. Оплатить можно <a class="email-link" href="#" title="film-agent-pay.ru — подозрительный сайт">здесь</a>.</p>
+              <p style="margin-top:10px; color:#888; font-size:12px;">— Movie Man</p>
+            </div>
+          </div>
+          <div class="practice-choices">
+            <button class="choice-btn" onclick="checkAnswer(3, false, this)">✅ Настоящее. Это мой шанс!</button>
+            <button class="choice-btn" onclick="checkAnswer(3, true, this)">🚩 Мошенничество</button>
+          </div>
+          <div class="feedback-box correct-fb" id="fb-correct-3">
+            <div class="feedback-title green">✓ Правильно!</div>
+            <div class="feedback-text">Исследуй сообщение. Ты ждал звонка от агента? К тебе не обращаются по имени, и тебя просят заплатить. Любые просьбы о деньгах подозрительны. И кто такой этот «Movie Man»? Настоящие кастинги не берут деньги заранее!</div>
+          </div>
+          <div class="feedback-box wrong-fb" id="fb-wrong-3">
+            <div class="feedback-title red">✗ Ой!</div>
+            <div class="feedback-text">Исследуй сообщение. Ты ждал звонка от агента? К тебе не обращаются по имени, и тебя просят заплатить. Любые просьбы о деньгах подозрительны. И кто такой этот «Movie Man»? Настоящие кастинги не берут деньги заранее!</div>
+          </div>
+          <button class="next-scenario-btn" id="next-3" onclick="nextScenario(4)">Следующий →</button>
+        </div>
+
+        <!-- SCENARIO 5: YouTube download -->
+        <div class="practice-scenario" id="prac-4">
+          <div class="practice-counter">5 из 8</div>
+          <div class="practice-title">⬇️ Бесплатная загрузка с YouTube. Стоит ли?</div>
+          <div style="position:relative; display:inline-block;">
+            <div class="mock-browser" style="max-width:380px;">
+              <div class="mock-browser-bar">
+                <div class="mock-dot red"></div>
+                <div class="mock-dot yellow"></div>
+                <div class="mock-dot green"></div>
+                <div class="mock-url-bar">youtube.com/watch?v=...</div>
+              </div>
+              <div class="yt-popup">
+                <div class="yt-popup-title">⬇️ СКАЧАТЬ MINECRAFT БЕСПЛАТНО</div>
+                <div class="yt-popup-sub">Minecraft Free Mobile vs PC Game 2024 · mine38.ru</div>
+                <button class="yt-btn">УСТАНОВИТЬ →</button>
+              </div>
+            </div>
+          </div>
+          <div class="practice-choices">
+            <button class="choice-btn" onclick="checkAnswer(4, false, this)">✅ Настоящее. Бесплатные загрузки — норма!</button>
+            <button class="choice-btn" onclick="checkAnswer(4, true, this)">🚩 Мошенничество</button>
+          </div>
+          <div class="feedback-box correct-fb" id="fb-correct-4">
+            <div class="feedback-title green">✓ Правильно!</div>
+            <div class="feedback-text">Скачивать программы из всплывающих окон или рекламы опасно. Ищи приложения только в официальных источниках: App Store, Google Play или официальный сайт разработчика. Мошенники часто прячут вирусы в загрузках.</div>
+          </div>
+          <div class="feedback-box wrong-fb" id="fb-wrong-4">
+            <div class="feedback-title red">✗ Ой!</div>
+            <div class="feedback-text">Скачивать программы из всплывающих окон или рекламы опасно. Ищи приложения только в официальных источниках: App Store, Google Play или официальный сайт разработчика. Мошенники часто прячут вирусы в загрузках.</div>
+          </div>
+          <button class="next-scenario-btn" id="next-4" onclick="nextScenario(5)">Следующий →</button>
+        </div>
+
+        <!-- SCENARIO 6: Friend DM (SAFE) -->
+        <div class="practice-scenario" id="prac-5">
+          <div class="practice-counter">6 из 8</div>
+          <div class="practice-title">💬 Личное сообщение от друга. Есть ли подвох?</div>
+          <div class="mock-chat" style="max-width:360px;">
+            <div class="chat-header">
+              <div class="chat-avatar" style="background:#2e8540;">X</div>
+              <div>
+                <div class="chat-name">Xoxo</div>
+                <div class="chat-status">в игре</div>
+              </div>
+            </div>
+            <div class="chat-messages">
+              <div class="chat-msg" style="background:#2a3a2a;">вау, ты видел тот крутой манёвр! мы почти у цели, давай!</div>
+              <div style="font-size:11px; color:#888; padding:2px 4px;">сегодня</div>
+            </div>
+          </div>
+          <div class="practice-choices">
+            <button class="choice-btn" onclick="checkAnswer(5, true, this)">✅ Настоящее. Просто чат!</button>
+            <button class="choice-btn" onclick="checkAnswer(5, false, this)">🚩 Мошенничество</button>
+          </div>
+          <div class="feedback-box correct-fb" id="fb-correct-5">
+            <div class="feedback-title green">✓ Правильно!</div>
+            <div class="feedback-text">Нет ничего плохого в том, чтобы общаться с друзьями по игре. Здесь нет запросов на личную информацию, пароли или деньги, и нет странных ссылок. Наслаждайся игрой с друзьями!</div>
+          </div>
+          <div class="feedback-box wrong-fb" id="fb-wrong-5">
+            <div class="feedback-title red">✗ Ой!</div>
+            <div class="feedback-text">Нет ничего плохого в том, чтобы общаться с друзьями по игре. Здесь нет запросов на личную информацию, пароли или деньги, и нет странных ссылок. Наслаждайся игрой с друзьями!</div>
+          </div>
+          <button class="next-scenario-btn" id="next-5" onclick="nextScenario(6)">Следующий →</button>
+        </div>
+
+        <!-- SCENARIO 7: App security (SAFE) -->
+        <div class="practice-scenario" id="prac-6">
+          <div class="practice-counter">7 из 8</div>
+          <div class="practice-title">🔐 Уведомление о безопасности аккаунта. Стоит ли беспокоиться?</div>
+          <div class="mock-email">
+            <div class="email-header">
+              <div class="email-field"><span>От:</span> security@app.com (App Security)</div>
+              <div class="email-field"><span>Тема:</span> Смена пароля аккаунта App</div>
+            </div>
+            <div class="email-body">
+              <p>Уважаемый Sam,</p>
+              <p style="margin-top:8px;">Мы обнаружили подозрительную активность в твоём аккаунте App. Войди на официальную страницу App, чтобы сменить пароль.</p>
+              <p style="margin-top:8px;">С уважением,<br>Служба безопасности App</p>
+            </div>
+          </div>
+          <div class="practice-choices">
+            <button class="choice-btn" onclick="checkAnswer(6, true, this)">✅ Настоящее. Это безопасно</button>
+            <button class="choice-btn" onclick="checkAnswer(6, false, this)">🚩 Мошенничество</button>
+          </div>
+          <div class="feedback-box correct-fb" id="fb-correct-6">
+            <div class="feedback-title green">✓ Правильно!</div>
+            <div class="feedback-text">Это сообщение просит тебя войти через официальный сайт, а не через странную ссылку. Это безопасно! Настоящие уведомления безопасности всегда направляют тебя на страницу, которую ты знаешь. Просто зайди на сайт напрямую, введя адрес в браузере.</div>
+          </div>
+          <div class="feedback-box wrong-fb" id="fb-wrong-6">
+            <div class="feedback-title red">✗ Ой!</div>
+            <div class="feedback-text">Это сообщение просит тебя войти через официальный сайт, а не через странную ссылку. Это безопасно! Настоящие уведомления безопасности всегда направляют тебя на страницу, которую ты знаешь. Просто зайди на сайт напрямую, введя адрес в браузере.</div>
+          </div>
+          <button class="next-scenario-btn" id="next-6" onclick="nextScenario(7)">Следующий →</button>
+        </div>
+
+        <!-- SCENARIO 8: Netflix (SAFE) -->
+        <div class="practice-scenario" id="prac-7">
+          <div class="practice-counter">8 из 8</div>
+          <div class="practice-title">📺 Новинки от Netflix. Это безопасно?</div>
+          <div class="mock-email">
+            <div class="email-header">
+              <div class="email-field"><span>От:</span> info@netflix.com</div>
+              <div class="email-field"><span>Тема:</span> Новинки на Netflix специально для тебя!</div>
+            </div>
+            <div class="email-body">
+              <p>Привет!</p>
+              <p style="margin-top:8px;"><strong>Скоро выходит на Netflix!</strong></p>
+              <p>«Матильда» по Роальду Далю — Необычная девочка с острым умом бросает вызов обстоятельствам.</p>
+              <p style="margin-top:8px;">
+                <a class="email-link" href="#" title="netflix.com — официальный сайт!">Напомни мне</a> ·
+                <a class="email-link" href="#" title="netflix.com — официальный сайт!">Смотреть трейлер</a>
+              </p>
+              <p style="margin-top:8px; font-size:11px; color:#888;">Ты получаешь это письмо, потому что подписан на обновления Netflix.</p>
+            </div>
+          </div>
+          <div class="practice-choices">
+            <button class="choice-btn" onclick="checkAnswer(7, true, this)">✅ Настоящее. Это Netflix!</button>
+            <button class="choice-btn" onclick="checkAnswer(7, false, this)">🚩 Мошенничество</button>
+          </div>
+          <div class="feedback-box correct-fb" id="fb-correct-7">
+            <div class="feedback-title green">✓ Правильно!</div>
+            <div class="feedback-text">Ты всегда получаешь письма Netflix с этого адреса. Это безопасно: ссылки ведут на netflix.com — правильный официальный сайт.</div>
+          </div>
+          <div class="feedback-box wrong-fb" id="fb-wrong-7">
+            <div class="feedback-title red">✗ Ой!</div>
+            <div class="feedback-text">Ты всегда получаешь письма Netflix с этого адреса. Это безопасно: ссылки ведут на netflix.com — правильный официальный сайт.</div>
+          </div>
+          <button class="next-scenario-btn" id="next-7" onclick="nextScenario(-1)" style="background:#2e8540;">Перейти к тесту →</button>
+        </div>
+
+      </div><!-- end practice-area -->
+    </div><!-- end slide-8 -->
+
+    <!-- SLIDE 9: QUIZ -->
+    <div class="slide" id="slide-9">
+      <div class="quiz-area">
+        <h2 class="heading-lg" style="margin-bottom:4px;">Тест</h2>
+
+        <!-- Quiz container (shows current question) -->
+        <div id="quizContainer"></div>
+
+        <!-- Results -->
+        <div id="quizResults" style="display:none;" class="results-area">
+          <div class="results-score" id="resultsScore"></div>
+          <div class="results-stars" id="resultsStars"></div>
+          <div class="results-message" id="resultsMessage"></div>
+          <button class="ctrl-btn" onclick="goToSlide(10)" style="margin:0 auto;">Далее →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 10: CONGRATULATIONS -->
+    <div class="slide" id="slide-10">
+      <div class="congrats-content">
+        <div style="font-size:4rem;">🎉</div>
+        <h1 class="heading-xl" style="text-align:center;">Поздравляем!</h1>
+        <p class="p-text" style="text-align:center; max-width:500px;">Ты завершил модуль! Теперь ты знаешь, как распознать мошенников и защитить себя онлайн.</p>
+
+        <div class="rules-grid">
+          <div class="rule-card">
+            <div class="rule-icon">🤔</div>
+            <div class="rule-title">Думай, прежде чем нажать</div>
+            <div class="rule-text">Если что-то кажется слишком хорошим — это ловушка. Не торопись!</div>
+          </div>
+          <div class="rule-card">
+            <div class="rule-icon">🔗</div>
+            <div class="rule-title">Проверяй ссылки</div>
+            <div class="rule-text">Наведи мышку на ссылку, не нажимая, и проверь настоящий адрес.</div>
+          </div>
+          <div class="rule-card">
+            <div class="rule-icon">🔒</div>
+            <div class="rule-title">Храни секреты</div>
+            <div class="rule-text">Никогда не давай пароли, адрес или номер телефона незнакомцам.</div>
+          </div>
+          <div class="rule-card">
+            <div class="rule-icon">📥</div>
+            <div class="rule-title">Скачивай правильно</div>
+            <div class="rule-text">Только из App Store, Google Play или официальных сайтов разработчиков.</div>
+          </div>
+          <div class="rule-card">
+            <div class="rule-icon">🆘</div>
+            <div class="rule-title">Расскажи взрослому</div>
+            <div class="rule-text">Если что-то кажется странным, сразу расскажи родителям или учителю.</div>
+          </div>
+          <div class="rule-card">
+            <div class="rule-icon">🎮</div>
+            <div class="rule-title">Нет бесплатных Robux</div>
+            <div class="rule-text">Roblox никогда не раздаёт Robux через сообщения или опросы.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end slide-area -->
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <button class="ctrl-btn ghost" id="prevBtn" onclick="navigate(-1)" disabled>
+      <i class="fas fa-chevron-left"></i> Назад
+    </button>
+    <div id="slideIndicator" style="font-size:12px; color:#5a7080;"></div>
+    <button class="ctrl-btn" id="nextBtn" onclick="navigate(1)">
+      Далее <i class="fas fa-chevron-right"></i>
+    </button>
+  </div>
+</div><!-- end main -->
+</div><!-- end app-body -->
+
+<script>
+// ===== STATE =====
+let currentSlide = 1;
+const totalSlides = 11; // 0-10
+const slideCount = 11;
+
+// Progress per slide (0-10)
+const slideProgress = [0, 10, 20, 30, 40, 50, 58, 66, 73, 85, 100];
+
+// Which slides are accessible (unlocked progressively)
+const unlockedSlides = new Set([0, 1]);
+
+// Practice state
+let practiceAnswered = [false,false,false,false,false,false,false,false];
+let practiceCorrect = [false,false,false,false,false,false,false,false];
+
+// Quiz state
+const quizQuestions = [
+  {
+    title: "Личное сообщение от друга — есть ли подвох?",
+    scenario: `<div class="mock-chat" style="max-width:340px; margin:10px 0;"><div class="chat-header"><div class="chat-avatar" style="background:#2e8540;">X</div><div><div class="chat-name">Xoxo</div><div class="chat-status">в игре</div></div></div><div class="chat-messages"><div class="chat-msg" style="background:#2a3a2a;">вау, ты видел тот крутой манёвр! мы почти у цели, давай!</div></div></div>`,
+    options: ["Настоящее. Просто дружеский чат, ничего больше.", "Мошенничество. Выглядит рискованно."],
+    correct: 0,
+    feedback: "Нет ничего плохого в том, чтобы общаться с игровыми друзьями. Здесь нет запросов на личную информацию, пароли или деньги. Никаких подозрительных ссылок. Играй с удовольствием!"
+  },
+  {
+    title: "Бесплатная загрузка с YouTube — это легитимно?",
+    scenario: `<div class="mock-browser" style="max-width:340px; margin:10px 0;"><div class="mock-browser-bar"><div class="mock-dot red"></div><div class="mock-dot yellow"></div><div class="mock-dot green"></div><div class="mock-url-bar">youtube.com/watch?v=...</div></div><div class="yt-popup"><div class="yt-popup-title">⬇️ СКАЧАТЬ MINECRAFT БЕСПЛАТНО</div><div class="yt-popup-sub">mine38.ru — Free Download 2024</div><button class="yt-btn">УСТАНОВИТЬ</button></div></div>`,
+    options: ["Настоящее. Бесплатные загрузки — норма.", "Мошенничество. Скачивать с рекламы опасно."],
+    correct: 1,
+    feedback: "Скачивать программы из всплывающих окон или рекламы опасно. Используй только официальные источники: App Store, Google Play или официальный сайт. Мошенники прячут вирусы в загрузках."
+  },
+  {
+    title: "SMS о выигрыше iPhone — правда или ловушка?",
+    scenario: `<div class="mock-sms" style="max-width:300px; margin:10px 0;"><div class="sms-header">SMS · Неизвестный номер</div><div class="sms-messages"><div class="sms-msg">Поздравляем! Ты выиграл <span class="highlight">iPhone бесплатно</span>! Ответь сейчас — у тебя <span class="highlight">24 часа</span>. Хорошо сделяно!</div></div></div>`,
+    options: ["Настоящее. Буду брать телефон!", "Мошенничество. Звучит слишком хорошо."],
+    correct: 1,
+    feedback: "Будь осторожен с сообщениями, которые звучат слишком хорошо! Нет обращения по имени, есть орфографические ошибки («сделяно»), давление «24 часа» — всё это признаки мошенничества."
+  },
+  {
+    title: "Письмо о кастинге в кино — реально?",
+    scenario: `<div class="mock-email" style="max-width:360px; margin:10px 0;"><div class="email-header"><div class="email-field"><span>От:</span> movie_buzzz@film-agent.com</div></div><div class="email-body"><p>Здравствуй, Талант. Тебя пригласили на кастинг! Зарегистрируйся за <strong style="color:#d13447;">99$</strong> — <a class="email-link" href="#">оплатить здесь</a>.</p><p style="margin-top:8px; color:#888; font-size:12px;">— Movie Man</p></div></div>`,
+    options: ["Настоящее. Это мой шанс стать актёром!", "Мошенничество. Платить за кастинг не нужно."],
+    correct: 1,
+    feedback: "Настоящие кастинги никогда не берут деньги заранее! К тебе не обращаются по имени, тебя просят заплатить — это чёткие признаки мошенничества."
+  },
+  {
+    title: "Письмо от Netflix с новинками — безопасно?",
+    scenario: `<div class="mock-email" style="max-width:360px; margin:10px 0;"><div class="email-header"><div class="email-field"><span>От:</span> info@netflix.com</div><div class="email-field"><span>Тема:</span> Новинки на Netflix!</div></div><div class="email-body"><p>Скоро выходит: «Матильда»! <a class="email-link" href="#" title="netflix.com">Напомни мне</a> · <a class="email-link" href="#" title="netflix.com">Смотреть трейлер</a></p><p style="margin-top:6px; font-size:11px; color:#888;">info@netflix.com</p></div></div>`,
+    options: ["Настоящее. Это от Netflix!", "Мошенничество. Не нажимай на ссылки!"],
+    correct: 0,
+    feedback: "Ты всегда получаешь письма Netflix с адреса info@netflix.com. Ссылки ведут на netflix.com — это официальный сайт. Это безопасное письмо!"
+  }
+];
+
+let quizCurrent = 0;
+let quizScore = 0;
+let quizAnswered = false;
+
+// ===== NAVIGATION =====
+function goToSlide(n) {
+  if (n < 0 || n >= slideCount) return;
+  if (!unlockedSlides.has(n)) return;
+
+  // Hide current
+  document.getElementById('slide-' + currentSlide).classList.remove('active');
+  document.getElementById('toc-' + currentSlide).classList.remove('active');
+
+  currentSlide = n;
+
+  // Show new
+  document.getElementById('slide-' + currentSlide).classList.add('active');
+  document.getElementById('toc-' + currentSlide).classList.add('active');
+
+  // Scroll to top
+  document.getElementById('slideArea').scrollTop = 0;
+
+  // Update progress
+  updateProgress();
+  updateControls();
+
+  // Init quiz if entering quiz slide
+  if (n === 9 && quizCurrent === 0 && !document.getElementById('quizResults').style.display !== 'none') {
+    renderQuizQuestion();
+  }
+}
+
+function navigate(dir) {
+  const target = currentSlide + dir;
+  if (target >= 0 && target < slideCount) {
+    unlockSlide(target);
+    goToSlide(target);
+  }
+}
+
+function unlockSlide(n) {
+  unlockedSlides.add(n);
+  const btn = document.getElementById('toc-' + n);
+  if (btn) btn.disabled = false;
+}
+
+function updateProgress() {
+  const pct = slideProgress[currentSlide] || 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = pct + '%';
+}
+
+function updateControls() {
+  const prev = document.getElementById('prevBtn');
+  const next = document.getElementById('nextBtn');
+  const ind = document.getElementById('slideIndicator');
+
+  prev.disabled = (currentSlide <= 1);
+  next.disabled = (currentSlide >= slideCount - 1);
+  ind.textContent = currentSlide + ' / ' + (slideCount - 1);
+
+  // Hide next on practice and quiz slides - navigation handled by scenario buttons
+  if (currentSlide === 8) {
+    next.style.opacity = '0.4';
+    next.disabled = true;
+  } else if (currentSlide === 9) {
+    next.style.opacity = '0.4';
+    next.disabled = true;
+  } else {
+    next.style.opacity = '1';
+  }
+}
+
+// ===== TRICKS (Slide 3) =====
+function toggleTrick(btn, id) {
+  const content = document.getElementById(id);
+  const isOpen = content.classList.contains('open');
+  // Close all
+  document.querySelectorAll('.trick-content').forEach(el => el.classList.remove('open'));
+  document.querySelectorAll('.trick-btn').forEach(el => el.classList.remove('open'));
+  if (!isOpen) {
+    content.classList.add('open');
+    btn.classList.add('open');
+  }
+}
+
+// ===== URL TOOLTIP (Slide 4) =====
+function showTooltip(id) {
+  document.querySelectorAll('.url-tooltip').forEach(el => el.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+}
+
+// ===== RED FLAGS (Slides 6-7) =====
+function showFlag(id, btn) {
+  const popup = document.getElementById(id);
+  const isVisible = popup.classList.contains('show');
+  document.querySelectorAll('.redflag-popup').forEach(el => el.classList.remove('show'));
+  document.querySelectorAll('.redflag-btn').forEach(el => el.style.background = 'var(--orange)');
+  if (!isVisible) {
+    popup.classList.add('show');
+    btn.style.background = '#d44f0c';
+  }
+}
+
+// ===== PRACTICE =====
+function initPracticeDots() {
+  const container = document.getElementById('practiceDots');
+  container.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'practice-dot' + (i === 0 ? ' current' : '');
+    dot.id = 'dot-' + i;
+    container.appendChild(dot);
+  }
+}
+
+function checkAnswer(scenarioIdx, isCorrect, btn) {
+  if (practiceAnswered[scenarioIdx]) return;
+  practiceAnswered[scenarioIdx] = true;
+  practiceCorrect[scenarioIdx] = isCorrect;
+
+  // Disable all buttons in this scenario
+  const scenario = document.getElementById('prac-' + scenarioIdx);
+  scenario.querySelectorAll('.choice-btn').forEach(b => {
+    b.disabled = true;
+    if (b === btn) {
+      b.classList.add(isCorrect ? 'correct' : 'wrong');
+    }
+  });
+
+  // Show feedback
+  if (isCorrect) {
+    document.getElementById('fb-correct-' + scenarioIdx).classList.add('show');
+  } else {
+    document.getElementById('fb-wrong-' + scenarioIdx).classList.add('show');
+  }
+
+  // Show next button
+  document.getElementById('next-' + scenarioIdx).classList.add('show');
+
+  // Update dot
+  const dot = document.getElementById('dot-' + scenarioIdx);
+  if (dot) { dot.classList.remove('current'); dot.classList.add('done'); }
+}
+
+function nextScenario(idx) {
+  if (idx === -1) {
+    // Go to quiz
+    unlockSlide(9);
+    goToSlide(9);
+    return;
+  }
+  if (idx >= 8) {
+    unlockSlide(9);
+    navigate(1);
+    return;
+  }
+  // Hide current
+  const current = document.querySelector('.practice-scenario.active');
+  if (current) current.classList.remove('active');
+  // Show next
+  const next = document.getElementById('prac-' + idx);
+  if (next) {
+    next.classList.add('active');
+    document.getElementById('slideArea').scrollTop = 0;
+  }
+  // Update dot
+  const dot = document.getElementById('dot-' + idx);
+  if (dot) dot.classList.add('current');
+}
+
+// ===== QUIZ =====
+function renderQuizQuestion() {
+  if (quizCurrent >= quizQuestions.length) {
+    showQuizResults();
+    return;
+  }
+  quizAnswered = false;
+  const q = quizQuestions[quizCurrent];
+  const shuffled = q.options.map((opt, i) => ({ opt, i }));
+  // Slight shuffle for variety - keep first question natural
+  if (quizCurrent > 0 && Math.random() > 0.5) {
+    shuffled.reverse();
+  }
+
+  let html = `
+    <div class="quiz-counter">${quizCurrent + 1} / ${quizQuestions.length} (правильных: ${quizScore})</div>
+    <div class="quiz-question-title">${q.title}</div>
+    ${q.scenario}
+    <p class="p-text" style="font-size:13px; color:var(--yellow); margin-top:12px;">Выбери правильный ответ:</p>
+    <div class="quiz-choices" id="quizChoices">
+  `;
+  shuffled.forEach(({ opt, i }) => {
+    html += `<button class="quiz-choice" onclick="selectQuizAnswer(this, ${i})" data-idx="${i}">${opt}</button>`;
+  });
+  html += `</div>
+    <div>
+      <button class="quiz-submit-btn" id="quizSubmitBtn" onclick="submitQuizAnswer()" disabled>Отправить</button>
+      <button class="quiz-next-btn" id="quizNextBtn" onclick="quizNext()">Следующий вопрос →</button>
+    </div>
+    <div class="feedback-box" id="quizFeedback" style="display:none; margin-top:12px;"></div>
+  `;
+  document.getElementById('quizContainer').innerHTML = html;
+}
+
+let selectedQuizAnswer = -1;
+
+function selectQuizAnswer(btn, idx) {
+  if (quizAnswered) return;
+  selectedQuizAnswer = idx;
+  document.querySelectorAll('.quiz-choice').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('quizSubmitBtn').disabled = false;
+}
+
+function submitQuizAnswer() {
+  if (quizAnswered || selectedQuizAnswer < 0) return;
+  quizAnswered = true;
+
+  const q = quizQuestions[quizCurrent];
+  const isCorrect = selectedQuizAnswer === q.correct;
+  if (isCorrect) quizScore++;
+
+  // Update choice display
+  document.querySelectorAll('.quiz-choice').forEach(btn => {
+    btn.disabled = true;
+    const idx = parseInt(btn.getAttribute('data-idx'));
+    if (idx === q.correct) btn.classList.add('correct');
+    else if (idx === selectedQuizAnswer && !isCorrect) btn.classList.add('wrong');
+  });
+
+  // Show feedback
+  const fb = document.getElementById('quizFeedback');
+  fb.style.display = 'block';
+  fb.className = 'feedback-box show ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+  fb.innerHTML = `<div class="feedback-title ${isCorrect ? 'green' : 'red'}">${isCorrect ? '✓ Правильно!' : '✗ Ой!'}</div><div class="feedback-text">${q.feedback}</div>`;
+
+  // Show next button
+  document.getElementById('quizSubmitBtn').disabled = true;
+  const nextBtn = document.getElementById('quizNextBtn');
+  nextBtn.classList.add('show');
+  nextBtn.textContent = quizCurrent < quizQuestions.length - 1 ? 'Следующий вопрос →' : 'Посмотреть результат →';
+}
+
+function quizNext() {
+  quizCurrent++;
+  selectedQuizAnswer = -1;
+  if (quizCurrent >= quizQuestions.length) {
+    showQuizResults();
+  } else {
+    renderQuizQuestion();
+  }
+}
+
+function showQuizResults() {
+  document.getElementById('quizContainer').style.display = 'none';
+  const results = document.getElementById('quizResults');
+  results.style.display = 'block';
+
+  const pct = Math.round((quizScore / quizQuestions.length) * 100);
+  document.getElementById('resultsScore').textContent = quizScore + ' / ' + quizQuestions.length;
+
+  let stars = '';
+  const starCount = quizScore >= 5 ? 3 : quizScore >= 3 ? 2 : 1;
+  for (let i = 0; i < starCount; i++) stars += '⭐';
+
+  document.getElementById('resultsStars').textContent = stars;
+
+  let msg = '';
+  if (quizScore >= 5) msg = 'Отлично! Ты настоящий эксперт по кибербезопасности!';
+  else if (quizScore >= 3) msg = 'Хорошая работа! Продолжай тренироваться и ты станешь ещё лучше.';
+  else msg = 'Не расстраивайся! Перечитай модуль и попробуй ещё раз.';
+
+  document.getElementById('resultsMessage').textContent = msg;
+
+  // Unlock congratulations
+  unlockSlide(10);
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.disabled = false;
+  nextBtn.style.opacity = '1';
+}
+
+// ===== INIT =====
+function init() {
+  // Set up TOC items - lock slides that need to be unlocked progressively
+  for (let i = 2; i <= 10; i++) {
+    const btn = document.getElementById('toc-' + i);
+    if (btn) {
+      btn.disabled = true;
+      btn.title = 'Пройди предыдущие разделы';
+    }
+    unlockedSlides.add(i); // For demo, unlock all
+    if (btn) btn.disabled = false;
+  }
+
+  // Init practice dots
+  initPracticeDots();
+
+  // Update UI
+  updateProgress();
+  updateControls();
+
+  // Init quiz
+  renderQuizQuestion();
+}
+
+// Run on load
+init();
+</script>
+</body>
+</html>
