@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Поймай фишинг</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --purple: #c4a0e0;
+  --purple-dark: #9b72c2;
+  --purple-header: #b898d8;
+  --green: #7cc024;
+  --green-dark: #62a010;
+  --white: #ffffff;
+  --light-gray: #f5f5f5;
+  --text-dark: #333333;
+  --text-mid: #555555;
+  --border: #e0e0e0;
+  --correct-bg: #edfce5;
+  --correct-border: #62a010;
+  --wrong-bg: #fdeaea;
+  --wrong-border: #d13447;
+}
+
+body {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  background: var(--light-gray);
+  color: var(--text-dark);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* ===== HEADER ===== */
+.header {
+  background: var(--purple-header);
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  flex-shrink: 0;
+}
+.header-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+}
+.header-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.progress-bar-outer {
+  width: 150px;
+  height: 8px;
+  background: rgba(255,255,255,0.3);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.progress-bar-inner {
+  height: 100%;
+  background: white;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+.progress-pct {
+  font-size: 12px;
+  color: white;
+  font-weight: 700;
+  min-width: 34px;
+}
+
+/* ===== LAYOUT ===== */
+.main-area {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: white;
+}
+.slide-container {
+  flex: 1;
+  overflow-y: auto;
+  position: relative;
+}
+.slide { display: none; min-height: 100%; }
+.slide.active {
+  display: flex;
+  flex-direction: column;
+  animation: fadeIn 0.25s ease;
+}
+@keyframes fadeIn { from { opacity:0; transform:translateX(6px); } to { opacity:1; transform:translateX(0); } }
+
+/* ===== FOOTER ===== */
+.footer {
+  background: var(--purple-header);
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  flex-shrink: 0;
+}
+.nav-btn {
+  background: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--purple-dark);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.nav-btn:hover:not(:disabled) { background: #f3ecfc; }
+.nav-btn:disabled { opacity: 0.35; cursor: default; }
+.nav-btn.next { background: var(--green); color: white; }
+.nav-btn.next:hover:not(:disabled) { background: var(--green-dark); }
+.slide-dots { display: flex; gap: 6px; align-items: center; }
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: rgba(255,255,255,0.35);
+  transition: background 0.3s, width 0.3s;
+}
+.dot.active { background: white; width: 18px; border-radius: 4px; }
+.footer-icons { display: flex; gap: 6px; }
+.icon-btn {
+  background: rgba(255,255,255,0.22);
+  border: none;
+  border-radius: 7px;
+  width: 34px; height: 34px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+  color: white;
+}
+.icon-btn:hover { background: rgba(255,255,255,0.38); }
+
+/* ===== TYPOGRAPHY ===== */
+.page-title {
+  font-size: clamp(1.3rem, 3.5vw, 1.9rem);
+  font-weight: 800;
+  color: var(--text-dark);
+  margin-bottom: 14px;
+}
+.page-title span { color: var(--green-dark); }
+.body-text {
+  font-size: clamp(13px, 2vw, 15px);
+  color: var(--text-mid);
+  line-height: 1.8;
+  margin-bottom: 10px;
+}
+.bold { font-weight: 700; }
+
+/* ===== INFO LAYOUT ===== */
+.info-pad { padding: 22px 28px; flex: 1; }
+
+/* Info cards grid */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.card {
+  background: #f9f3ff;
+  border: 1.5px solid var(--purple);
+  border-radius: 10px;
+  padding: 13px;
+}
+.card-icon { font-size: 1.5rem; margin-bottom: 6px; }
+.card-title { font-weight: 700; font-size: 13px; margin-bottom: 3px; }
+.card-text { font-size: 12px; color: var(--text-mid); line-height: 1.5; }
+
+/* Accordion tricks */
+.trick-item { margin-bottom: 9px; }
+.trick-btn {
+  width: 100%;
+  background: #f3ecfc;
+  border: 2px solid var(--purple);
+  border-radius: 8px;
+  padding: 11px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--purple-dark);
+  cursor: pointer;
+  text-align: left;
+  display: flex; align-items: center; gap: 7px;
+  transition: background 0.2s;
+}
+.trick-btn:hover, .trick-btn.open { background: #e8d8f8; }
+.trick-btn::after { content:'▼'; margin-left:auto; font-size:10px; transition:transform 0.2s; }
+.trick-btn.open::after { transform:rotate(180deg); }
+.trick-body {
+  display: none;
+  background: #faf7ff;
+  border: 1.5px solid var(--purple);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  padding: 11px 14px;
+  font-size: 13px;
+  color: var(--text-mid);
+  line-height: 1.7;
+}
+.trick-body.open { display: block; }
+
+/* Notice boxes */
+.notice {
+  border-radius: 10px;
+  padding: 11px 15px;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 10px;
+}
+.notice.yellow { background: #fff9e6; border: 1.5px solid #f0c040; color: #333; }
+.notice.green  { background: var(--correct-bg); border: 1.5px solid var(--correct-border); color: #333; }
+.notice.red    { background: var(--wrong-bg); border: 1.5px solid var(--wrong-border); color: #333; }
+.notice.purple { background: #f3ecfc; border: 1.5px solid var(--purple); color: #333; }
+
+/* URL demo */
+.url-box {
+  background: #1e1e2e;
+  border-radius: 9px;
+  padding: 12px 16px;
+  margin: 12px 0;
+  font-family: monospace;
+  font-size: clamp(13px, 2.3vw, 17px);
+  word-break: break-all;
+}
+.url-part { cursor: pointer; padding: 2px 4px; border-radius: 3px; }
+.url-scheme { color: #88bdab; }
+.url-domain { color: #f4d47f; font-weight: bold; }
+.url-path   { color: #6495ed; }
+.url-tip {
+  display: none;
+  background: var(--green);
+  color: white;
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+.url-tip.show { display: block; }
+
+/* Red flag buttons */
+.flag-wrap { position: relative; display: inline-block; }
+.flag-btn {
+  position: absolute;
+  background: #d13447;
+  border: none;
+  border-radius: 50%;
+  width: 25px; height: 25px;
+  font-size: 11px; font-weight: bold;
+  color: white;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 10;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+  transition: transform 0.15s;
+}
+.flag-btn:hover { transform: scale(1.2); }
+.flag-popup {
+  display: none;
+  position: absolute;
+  background: white;
+  border: 2px solid #d13447;
+  color: #333;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 12px;
+  max-width: 210px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+  z-index: 20;
+  line-height: 1.4;
+}
+.flag-popup.show { display: block; }
+
+/* ===== INTRO SLIDE ===== */
+.intro-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 36px;
+  text-align: center;
+  flex: 1;
+}
+.intro-emoji { font-size: 72px; margin-bottom: 14px; }
+.intro-title { font-size: clamp(1.5rem, 4vw, 2.2rem); font-weight: 800; margin-bottom: 10px; }
+.intro-sub { font-size: 14px; color: var(--text-mid); max-width: 500px; line-height: 1.7; margin-bottom: 22px; }
+.chips { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; max-width: 540px; }
+.chip {
+  background: #f3ecfc;
+  border: 1.5px solid var(--purple);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: var(--purple-dark);
+  font-weight: 600;
+}
+
+/* ===== PRACTICE ===== */
+.practice-wrap { padding: 18px 24px; flex: 1; }
+.prac-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.prac-dots { display: flex; gap: 5px; }
+.prac-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #ddd;
+  transition: background 0.3s;
+}
+.prac-dot.done { background: var(--green); }
+.prac-dot.current { background: var(--purple-dark); }
+.prac-counter { font-size: 13px; color: var(--text-mid); }
+
+.scenario { display: none; }
+.scenario.active { display: block; }
+.scenario-title {
+  font-size: clamp(13px, 2.3vw, 16px);
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 12px;
+}
+
+/* Mock message containers */
+.mock-sms {
+  background: #1c1c1e; color: white;
+  border-radius: 14px; overflow: hidden;
+  max-width: 320px; margin-bottom: 14px;
+  box-shadow: 0 3px 14px rgba(0,0,0,0.12);
+}
+.mock-sms .sms-top { background: #2c2c2e; padding: 9px 14px; font-size: 12px; color: #aaa; text-align: center; border-bottom: 1px solid #3a3a3a; }
+.mock-sms .sms-body { padding: 12px; display: flex; flex-direction: column; gap: 7px; }
+.sms-bubble { background: #3a3a3c; border-radius: 16px 16px 16px 4px; padding: 9px 13px; font-size: 13px; line-height: 1.5; max-width: 92%; }
+.sms-bubble .hl { color: #ff9f0a; font-weight: bold; }
+.sms-error { font-size: 11px; color: #ff453a; padding: 0 4px; }
+
+.mock-email {
+  background: #f9f9f9; color: #222;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 10px; overflow: hidden;
+  max-width: 460px; margin-bottom: 14px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+  font-size: 13px;
+}
+.email-head { background: #eee; padding: 9px 13px; border-bottom: 1px solid #ddd; }
+.email-row { margin-bottom: 3px; }
+.email-row b { color: #666; }
+.email-body-text { padding: 12px 13px; line-height: 1.7; }
+.email-link { color: #1a73e8; text-decoration: underline; }
+.email-link.bad { color: #d13447; }
+
+.mock-chat {
+  background: #1e1e1e; color: white;
+  border-radius: 12px; overflow: hidden;
+  max-width: 360px; margin-bottom: 14px;
+  box-shadow: 0 3px 14px rgba(0,0,0,0.12);
+}
+.chat-top { background: #2a2a2a; padding: 9px 13px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #3a3a3a; }
+.chat-av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; color: white; }
+.chat-name { font-size: 13px; font-weight: 600; }
+.chat-status { font-size: 11px; color: #88bdab; }
+.chat-msgs { padding: 11px; display: flex; flex-direction: column; gap: 7px; }
+.chat-msg-bubble { background: #333; border-radius: 12px 12px 12px 4px; padding: 8px 11px; font-size: 13px; color: #eee; max-width: 88%; line-height: 1.5; }
+.chat-msg-bubble a { color: #6495ed; }
+
+.mock-browser {
+  background: #2a2a2a;
+  border-radius: 10px; overflow: hidden;
+  max-width: 400px; margin-bottom: 14px;
+  box-shadow: 0 3px 14px rgba(0,0,0,0.14);
+}
+.browser-bar { background: #3a3a3a; padding: 7px 12px; display: flex; align-items: center; gap: 6px; }
+.bdot { width: 9px; height: 9px; border-radius: 50%; }
+.browser-url { background: #1a1a1a; border-radius: 3px; padding: 3px 9px; font-size: 11px; color: #aaa; flex: 1; font-family: monospace; }
+.browser-content { padding: 0; background: #1e1e1e; }
+
+/* Practice choices */
+.prac-choices { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.prac-btn {
+  background: white;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 22px;
+  font-size: 14px; font-weight: 700;
+  color: var(--text-dark);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.1s;
+}
+.prac-btn:hover:not(:disabled) { border-color: var(--purple-dark); background: #f8f2ff; transform: translateY(-1px); }
+.prac-btn:disabled { cursor: default; opacity: 0.65; }
+.prac-btn.correct { border-color: var(--correct-border); background: var(--correct-bg); color: var(--correct-border); }
+.prac-btn.wrong   { border-color: var(--wrong-border);   background: var(--wrong-bg);   color: var(--wrong-border); }
+
+.feedback {
+  display: none;
+  border-radius: 9px; padding: 12px 16px;
+  margin-bottom: 10px; font-size: 13px; line-height: 1.6;
+}
+.feedback.show { display: block; }
+.feedback.ok  { background: var(--correct-bg); border: 1.5px solid var(--correct-border); }
+.feedback.err { background: var(--wrong-bg);   border: 1.5px solid var(--wrong-border); }
+.feedback-title { font-weight: 800; font-size: 15px; margin-bottom: 5px; }
+.feedback-title.green { color: var(--correct-border); }
+.feedback-title.red   { color: var(--wrong-border); }
+
+.next-sc-btn {
+  display: none;
+  background: var(--green);
+  border: none; color: white;
+  padding: 9px 20px; border-radius: 7px;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.next-sc-btn:hover { background: var(--green-dark); }
+.next-sc-btn.show { display: inline-block; }
+
+/* ===== PASSWORD ===== */
+.pwd-rule {
+  padding: 7px 11px;
+  border-radius: 7px;
+  background: #f8f8f8;
+  border: 1px solid #e5e5e5;
+  font-size: 13px;
+  color: var(--text-mid);
+  transition: color 0.25s;
+}
+
+/* ===== 2FA SLIDE ===== */
+.twofa-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 11px;
+  margin-top: 14px;
+}
+.twofa-step {
+  background: #f3ecfc;
+  border: 1.5px solid var(--purple);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.step-num {
+  background: var(--purple-dark);
+  color: white; font-weight: 800; font-size: 14px;
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.step-text { font-size: 13px; color: var(--text-mid); line-height: 1.6; }
+.step-text b { color: var(--text-dark); }
+
+/* ===== QUIZ ===== */
+.quiz-pad { padding: 18px 28px; flex: 1; }
+.quiz-meta { font-size: 13px; color: var(--text-mid); margin-bottom: 8px; }
+.quiz-q {
+  font-size: clamp(13px, 2.3vw, 16px);
+  font-weight: 700; color: var(--text-dark);
+  background: #f3ecfc;
+  border-left: 4px solid var(--purple-dark);
+  border-radius: 0 8px 8px 0;
+  padding: 11px 14px; margin-bottom: 14px;
+  line-height: 1.5;
+}
+.quiz-opts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.quiz-opt {
+  background: white; border: 2px solid var(--border);
+  border-radius: 8px; padding: 10px 15px;
+  font-size: 13px; color: var(--text-dark);
+  cursor: pointer; text-align: left;
+  transition: border-color 0.2s, background 0.2s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--purple-dark); background: #f8f2ff; }
+.quiz-opt.sel  { border-color: var(--purple-dark); background: #f3ecfc; font-weight: 600; }
+.quiz-opt.ok   { border-color: var(--correct-border); background: var(--correct-bg); color: var(--correct-border); font-weight: 600; }
+.quiz-opt.err  { border-color: var(--wrong-border);   background: var(--wrong-bg);   color: var(--wrong-border); font-weight: 600; }
+.quiz-opt:disabled { cursor: default; }
+.quiz-submit {
+  background: var(--green); border: none; color: white;
+  padding: 9px 22px; border-radius: 7px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.quiz-submit:disabled { opacity: 0.4; cursor: default; }
+.quiz-submit:hover:not(:disabled) { background: var(--green-dark); }
+.quiz-nxt {
+  display: none; margin-left: 8px;
+  background: white; border: 2px solid var(--green);
+  color: var(--green-dark); padding: 9px 22px; border-radius: 7px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.quiz-nxt.show { display: inline-block; }
+.quiz-nxt:hover { background: #f0fce0; }
+
+/* Results */
+.results-body {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; flex: 1; padding: 28px; text-align: center;
+}
+.res-score { font-size: 3.5rem; font-weight: 800; color: var(--text-dark); }
+.res-stars { font-size: 2rem; margin: 8px 0; }
+.res-msg { font-size: 15px; color: var(--text-mid); margin-bottom: 18px; max-width: 380px; }
+
+/* Congrats */
+.congrats-body {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 22px 28px; flex: 1; text-align: center;
+}
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px; margin-top: 14px; width: 100%; max-width: 660px;
+}
+.rule-card {
+  background: #f9f3ff; border: 1.5px solid var(--purple);
+  border-radius: 10px; padding: 12px; text-align: left;
+}
+.rule-icon { font-size: 1.4rem; margin-bottom: 5px; }
+.rule-title { font-weight: 700; font-size: 13px; margin-bottom: 3px; }
+.rule-body { font-size: 12px; color: var(--text-mid); line-height: 1.5; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+
+@media (max-width: 600px) {
+  .info-pad, .practice-wrap, .quiz-pad, .congrats-body { padding: 14px 16px; }
+  .mock-email, .mock-chat, .mock-sms, .mock-browser { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-title">🎣 Поймай фишинг</div>
+  <div class="header-progress">
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="pBar" style="width:0%"></div>
+    </div>
+    <div class="progress-pct" id="pPct">0%</div>
+  </div>
+</div>
+
+<div class="main-area">
+<div class="slide-container" id="sc">
+
+<!-- 0: INTRO -->
+<div class="slide active" id="s0">
+  <div class="intro-body">
+    <div class="intro-emoji">🎣</div>
+    <div class="intro-title">Поймай фишинг</div>
+    <div class="intro-sub">Узнай, как работают мошенники в интернете, и научись защищать себя. Пройди тренажёр до конца и получи все звёзды!</div>
+    <div class="chips">
+      <div class="chip">🕵️ Кто такие мошенники?</div>
+      <div class="chip">🎭 Как они обманывают?</div>
+      <div class="chip">🔗 Читаем ссылки</div>
+      <div class="chip">🚩 Примеры: YouTube и Roblox</div>
+      <div class="chip">🎯 Практика: 8 сценариев</div>
+      <div class="chip">🔐 Надёжный пароль</div>
+      <div class="chip">🛡️ Двухфакторная защита</div>
+      <div class="chip">📝 Тест</div>
+    </div>
+  </div>
+</div>
+
+<!-- 1: WHO ARE SCAMMERS -->
+<div class="slide" id="s1">
+  <div class="info-pad">
+    <div class="page-title">Кто такие <span>мошенники?</span></div>
+    <div class="body-text">Киберпреступники — это онлайн-мошенники. Вместо того чтобы грабить твой дом, они пытаются <b>взломать твои аккаунты</b> или украсть информацию и деньги тебя или твоих родителей.</div>
+    <div class="body-text">Они делают это, заставляя тебя нажимать на вредоносные ссылки или скачивать файлы, которые заражают устройство. Они часто притворяются кем-то, кому ты доверяешь:</div>
+    <div class="cards-grid">
+      <div class="card"><div class="card-icon">👥</div><div class="card-title">Друг или знакомый</div><div class="card-text">«Смотри, что я нашёл!» — но это не твой друг.</div></div>
+      <div class="card"><div class="card-icon">📱</div><div class="card-title">Популярный сайт</div><div class="card-text">Фейковые письма от «YouTube», «Roblox» или «Netflix».</div></div>
+      <div class="card"><div class="card-icon">🎁</div><div class="card-title">Конкурс или приз</div><div class="card-text">«Ты выиграл! Введи адрес, чтобы получить подарок».</div></div>
+      <div class="card"><div class="card-icon">🔐</div><div class="card-title">Служба безопасности</div><div class="card-text">«Твой аккаунт взломан! Срочно введи пароль».</div></div>
+    </div>
+    <div class="notice yellow" style="margin-top:14px;">💡 Научись распознавать их уловки — и никакой мошенник тебя не обманет!</div>
+  </div>
+</div>
+
+<!-- 2: HOW THEY TRICK YOU -->
+<div class="slide" id="s2">
+  <div class="info-pad">
+    <div class="page-title">Как они <span>обманывают?</span></div>
+    <div class="body-text">У мошенников есть проверенные приёмы. Нажми на каждый, чтобы узнать больше:</div>
+    <div style="margin-top:10px;">
+      <div class="trick-item">
+        <button class="trick-btn" onclick="trick(this,'tb1')">🔗 Приём 1 — Вредоносная ссылка или вложение</button>
+        <div class="trick-body" id="tb1">Мошенники присылают ссылки или файлы, которые кажутся безобидными. На самом деле они могут украсть твои пароли или заразить устройство вирусом. <b>Никогда не нажимай на ссылки от незнакомцев!</b></div>
+      </div>
+      <div class="trick-item">
+        <button class="trick-btn" onclick="trick(this,'tb2')">⬇️ Приём 2 — Вредоносная программа</button>
+        <div class="trick-body" id="tb2">Всплывающие окна предлагают скачать «бесплатную игру» или «мод». Внутри может быть вирус. <b>Скачивай только из App Store, Google Play или с официального сайта!</b></div>
+      </div>
+      <div class="trick-item">
+        <button class="trick-btn" onclick="trick(this,'tb3')">📋 Приём 3 — Кража личных данных</button>
+        <div class="trick-body" id="tb3">Мошенники просят имя, адрес, пароль или данные карты, притворяясь известными компаниями. <b>Никогда не давай личную информацию незнакомцам!</b></div>
+      </div>
+      <div class="trick-item">
+        <button class="trick-btn" onclick="trick(this,'tb4')">⏰ Приём 4 — Срочность и давление</button>
+        <div class="trick-body" id="tb4">«Только 24 часа!», «Срочно ответь!» — давление на спешку мешает думать. <b>Остановись, подумай, спроси родителей!</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3: UNDERSTANDING LINKS -->
+<div class="slide" id="s3">
+  <div class="info-pad">
+    <div class="page-title">Как читать <span>ссылки?</span></div>
+    <div class="body-text">Умение читать адрес сайта помогает понять, куда ты попадёшь на самом деле. Нажми на части ссылки:</div>
+    <div class="url-box">
+      <span class="url-part url-scheme" onclick="tip('t1')">https://</span><span class="url-part url-domain" onclick="tip('t2')">roblox.com</span><span class="url-part url-path" onclick="tip('t3')">/free-robux?code=123</span>
+    </div>
+    <div class="url-tip" id="t1">🔒 <b>https://</b> — зашифрованное соединение. Но само по себе это НЕ признак безопасности!</div>
+    <div class="url-tip" id="t2">🌐 <b>roblox.com</b> — самая важная часть! Именно по домену определяй, чей это сайт. Проверяй очень внимательно.</div>
+    <div class="url-tip" id="t3">📄 <b>/free-robux...</b> — страница внутри сайта. «Free», «hack», «cheat» в адресе — плохой знак.</div>
+    <div style="margin-top:16px;">
+      <div class="body-text"><b>⚠️ Опасная ссылка — найди отличие:</b></div>
+      <div class="url-box" style="margin-top:6px;">
+        <span style="color:#88bdab;">http://</span><span style="color:#d13447; font-weight:bold;">r0blox-free.ru</span><span style="color:#6495ed;">/get-robux</span>
+      </div>
+      <div class="notice red">❌ <b>«r0blox»</b> — буква «o» заменена на цифру «0»! Мошенники делают похожие адреса специально. Читай домен по буквам!</div>
+    </div>
+    <div class="notice green" style="margin-top:10px;">✅ <b>Совет:</b> наведи мышку на ссылку, не нажимая — внизу слева браузера появится настоящий адрес.</div>
+  </div>
+</div>
+
+<!-- 4: YOUTUBE EXAMPLE -->
+<div class="slide" id="s4">
+  <div class="info-pad">
+    <div class="page-title">Пример: <span>реклама на YouTube</span></div>
+    <div class="body-text" style="margin-bottom:12px;">Нажми на кнопки с номерами, чтобы увидеть красные флаги:</div>
+    <div style="display:flex; flex-wrap:wrap; gap:18px; align-items:flex-start;">
+      <div class="flag-wrap">
+        <div class="mock-browser" style="max-width:380px;">
+          <div class="browser-bar">
+            <div class="bdot" style="background:#ff5f57;"></div>
+            <div class="bdot" style="background:#febc2e;"></div>
+            <div class="bdot" style="background:#28c840;"></div>
+            <div class="browser-url">youtube.com/watch?v=...</div>
+          </div>
+          <div class="browser-content">
+            <div style="background:#282828; padding:9px 12px; border-bottom:1px solid #3a3a3a; font-size:11px; color:#aaa; display:flex; align-items:center; gap:6px;">
+              <span style="background:#ff0000; color:white; padding:2px 6px; border-radius:2px; font-size:10px; font-weight:bold;">▶ YouTube</span> Воспроизведение...
+            </div>
+            <div style="background:#1a1a2e; border:2px solid #f26721; margin:10px; border-radius:8px; padding:13px;">
+              <div style="background:#f4d47f; color:#111; font-weight:bold; font-size:12px; padding:4px 9px; border-radius:4px; margin-bottom:7px; display:inline-block;">🎮 СКАЧАТЬ MINECRAFT БЕСПЛАТНО!</div>
+              <div style="font-size:11px; color:#ccc; margin-bottom:3px;">Minecraft Free Mobile 2024</div>
+              <div style="font-size:10px; color:#888; margin-bottom:9px;">mine-free38.ru ⭐⭐⭐⭐ Бесплатно</div>
+              <div style="background:#f26721; color:white; padding:6px 13px; border-radius:4px; font-size:12px; font-weight:bold; display:inline-block;">УСТАНОВИТЬ СЕЙЧАС</div>
+            </div>
+            <div style="background:#1a1a2e; padding:9px 12px; border-top:1px solid #3a3a3a;">
+              <div style="font-size:10px; color:#888; margin-bottom:3px;">РЕКЛАМА</div>
+              <div style="font-size:12px; color:#ddd; font-weight:bold;">Очиститель телефона — Скачать</div>
+            </div>
+          </div>
+        </div>
+        <button class="flag-btn" style="top:77px; left:7px;" onclick="flag('yf1',this)">1</button>
+        <div class="flag-popup" id="yf1" style="top:108px; left:7px;">🚩 <b>«Бесплатно скачать»!</b> Игры не скачиваются из рекламы. Только App Store, Google Play или minecraft.net.</div>
+        <button class="flag-btn" style="top:110px; right:7px;" onclick="flag('yf2',this)">2</button>
+        <div class="flag-popup" id="yf2" style="top:142px; right:7px; left:auto;">🚩 <b>Чужой сайт!</b> «mine-free38.ru» — не официальный сайт Minecraft. Подозрительный домен!</div>
+        <button class="flag-btn" style="bottom:36px; left:7px;" onclick="flag('yf3',this)">3</button>
+        <div class="flag-popup" id="yf3" style="bottom:68px; left:7px;">🚩 <b>Реклама «очистителя»!</b> Это тоже ловушка. Настоящие приложения не рекламируются так.</div>
+      </div>
+      <div style="max-width:230px;">
+        <div class="notice yellow">⚠️ <b>Запомни:</b> настоящие приложения не скачиваются из рекламных окон на видеосайтах!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 5: ROBLOX CHAT EXAMPLE -->
+<div class="slide" id="s5">
+  <div class="info-pad">
+    <div class="page-title">Пример: <span>чат в Roblox</span></div>
+    <div class="body-text" style="margin-bottom:12px;">Нажми на кнопки с номерами, чтобы увидеть красные флаги:</div>
+    <div style="display:flex; flex-wrap:wrap; gap:18px; align-items:flex-start;">
+      <div class="flag-wrap">
+        <div style="background:#1a1a1a; border-radius:10px; overflow:hidden; max-width:420px; box-shadow:0 3px 14px rgba(0,0,0,0.12);">
+          <div style="background:#111; padding:7px 13px; display:flex; align-items:center; gap:8px; border-bottom:1px solid #333; font-size:13px;">
+            <span style="font-size:14px; font-weight:bold; color:#00b3ff;">ROBLOX</span>
+            <span style="font-size:10px; color:#888; margin-left:auto;">villy8989</span>
+          </div>
+          <div style="display:flex; border-bottom:1px solid #222; font-size:11px;">
+            <div style="padding:7px 13px; color:#00b3ff; border-bottom:2px solid #00b3ff;">Входящие</div>
+            <div style="padding:7px 13px; color:#666;">Отправленные</div>
+            <div style="padding:7px 13px; color:#666;">Новости</div>
+          </div>
+          <div style="padding:13px; color:#ddd; font-size:13px; line-height:1.7;">
+            <div style="font-size:10px; color:#888; margin-bottom:7px;">от: villy8989 · сегодня</div>
+            <div style="background:#f4d47f; color:#111; font-weight:bold; font-size:12px; padding:4px 9px; border-radius:4px; margin-bottom:9px; display:inline-block;">🎉 ТЕБЕ ПОЛАГАЕТСЯ 35 000 ROBUX БЕСПЛАТНО!</div>
+            <p>Как подарок за игру, мы дарим 35 000 Robux всем, кто пройдёт короткий опрос по адресу:</p>
+            <p style="margin-top:7px;"><a style="color:#6495ed;">https://wantsurvey.com/free_robux</a></p>
+          </div>
+        </div>
+        <button class="flag-btn" style="top:76px; right:7px;" onclick="flag('rf1',this)">1</button>
+        <div class="flag-popup" id="rf1" style="top:107px; right:7px; left:auto;">🚩 <b>Бесплатные Robux!</b> Roblox никогда не раздаёт Robux через личные сообщения. Это 100% мошенничество.</div>
+        <button class="flag-btn" style="bottom:48px; left:7px;" onclick="flag('rf2',this)">2</button>
+        <div class="flag-popup" id="rf2" style="bottom:80px; left:7px;">🚩 <b>Чужая ссылка!</b> «wantsurvey.com» — не Roblox. Официальный сайт: roblox.com.</div>
+        <button class="flag-btn" style="top:47px; left:7px;" onclick="flag('rf3',this)">3</button>
+        <div class="flag-popup" id="rf3" style="top:78px; left:7px;">🚩 <b>Незнакомец!</b> Кто такой «villy8989»? Мошенники создают фейковые аккаунты.</div>
+      </div>
+      <div style="max-width:220px;">
+        <div class="notice yellow">⚠️ Если предложение слишком хорошее — это ловушка!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 6: PRACTICE -->
+<div class="slide" id="s6">
+  <div class="practice-wrap">
+    <div class="prac-header">
+      <div class="prac-dots" id="pracDots"></div>
+      <div class="prac-counter" id="pracCounter">1 из 8</div>
+    </div>
+
+    <!-- SCENARIO 1: Free iPhone SMS — SCAM -->
+    <div class="scenario active" id="sc0">
+      <div class="scenario-title">📱 Бесплатный телефон — в чём подвох?</div>
+      <div class="mock-sms">
+        <div class="sms-top">SMS · Неизвестный номер</div>
+        <div class="sms-body">
+          <div class="sms-bubble">Поздравляем! Ты выиграл <span class="hl">iPhone бесплатно</span> за прохождение онлайн-опроса. Подтверди личность, ответив сейчас. У тебя <span class="hl">только 24 часа</span> — иначе приз достанется другому. Хорошо <span style="color:#ff453a;">сделяно</span>!</div>
+          <div class="sms-error">⚠ Орфографическая ошибка: «сделяно»</div>
+        </div>
+      </div>
+      <div class="prac-choices">
+        <button class="prac-btn" onclick="pa(0,false,this)">✅ Настоящее</button>
+        <button class="prac-btn" onclick="pa(0,true,this)">🚩 Мошенничество</button>
+      </div>
+      <div class="feedback" id="fb0">
+        <div class="feedback-title" id="fbt0"></div>
+        <div id="fbm0"></div>
+      </div>
+      <button class="next-sc-btn" id="ns0" onclick="nextSc(1)">Следующий →</button>
+    </div>
+
+    <!-- SCENARIO 2: Robux chat — SCAM -->
+    <div class="scenario" id="sc1">
+      <div class="scenario-title">🎮 Безлимитные Robux от «друга» — правда?</div>
+      <div class="mock-chat">
+        <div class="chat-top">
+          <div class="chat-av" style="background:#f26721;">C</div>
+          <div>
+            <div class="chat-name">chatfriend@22</div>
+            <div class="chat-status">в сети</div>
+          </div>
+        </div>
+        <div class="chat-msgs">
+          <div class="chat-msg-bubble">Смотри, это реально работает! Получи безлимитные Robux 👉 <a href="#">bitly-url.com</a></div>
+          <div style="font-size:11px; color:#666; padding:0 4px;">сегодня</div>
+        </div>
+      </div>
+      <div class="prac-choices">
+        <button class="prac-btn" onclick="pa(1,false,this)">✅ Настоящее</button>
+        <button class="prac-btn" onclick="pa(1,true,this)">🚩 Мошенничество</button>
+      </div>
+      <div class="feedback" id="fb1">
+        <div class="feedback-title" id="fbt1"></div>
+        <div id="fbm1"></div>
+      </div>
+      <button class="next-sc-btn" id="ns1" onclick="nextSc(2)">Следующий →</button>
+    </div>
+
+    <!-- SCENARIO 3: Giveaway/address — SCAM -->
+    <div class="scenario" id="sc2">
+      <div class="scenario-title">🎁 Конкурс с призом — вводить адрес?</div>
+      <div class="mock-email">
+        <div class="email-head">
+          <div class="email-row"><b>От:</b> info@cellphonegroup-giveaway.com</div>
+          <div class="email-row"><b>Тема:</b> Бесплатные образцы — введи адрес!</div>
+        </div>
+        <div class="email-body-text">
+          <p><b>CellPhone Group</b> дарит тебе бесплатные образцы по почте!</p>
+          <p style="margin-top:8px;">Введи свой адрес <a class="email-link bad" href="#">здесь</a> и получи подарок.</p>
+        </div>
+      </div>
+      <div class="prac-choices">
+        <button class="prac-btn" onclick="pa(2,false,this)">✅ Настоящее</button>
+        <button class="prac-btn" onclick="pa(2,true,this)">🚩 Мошенничество</button>
+      </div>
+      <div class="feedback" id="fb2">
+        <div class="feedback-title" id="fbt2"></div>
+        <div id="fbm2"></div>
+      </div>
+      <button class="next-sc-btn" id="ns2" onclick="nextSc(3)">Следующий →</button>
+    </div>
+
+    <!-- SCENARIO 4: Movie agent — SCAM -->
+    <div class="scenario" id="sc3">
+      <div class="scenario-title">🎬 Приглашение на кастинг — платить 99$?</div>
+      <div class="mock-email">
+        <div class="email-head">
+          <div class="email-row"><b>От:</b> movie_buzzz@film-agent.com</div>
+          <div class="email-row"><b>Тема:</b> Приглашение на кастинг!</div>
+        </div>
+        <div class="email-body-text">
+          <p>Здравствуй, Талант,</p>
+          <p style="margin-top:7px;">Поздравляем, тебя пригласили на кастинг! Зарегистрируйся за единовременный взнос <b style="color:#d13447;">99$</b> и получи роль мечты. Оплатить можно <a class="email-link bad" href="#">здесь</a>.</p>
+          <p style="margin-top:7px; color:#888; font-size:12px;">— Movie Man</p>
+        </div>
+      </div>
+      <div class="prac-choices">
+        <button class="prac-btn" onclick="pa(3,false,this)">✅ Настоящее</button>
+        <button class="prac-btn" onclick="pa(3,true,this)">🚩 Мошенничество</button>
+      </div>
+      <div class="feedback" id="fb3">
+        <div class="feedback-title" id="fbt3"></div>
+        <div id="fbm3"></div>
+      </div>
+      <button class="next-sc-btn" id="ns3" onclick="nextSc(4)">Следующий →</button>
+    </div>
+
+    <!-- SCENARIO 5: YouTube download — SCAM -->
+    <div class="scenario" id="sc4">
+      <div class="scenario-title">⬇️ Бесплатная загрузка с YouTube — стоит ли?</div>
+      <div class="mock-browser">
+        <div class="browser-bar">
+          <div class="bdot" style="background:#ff5f57;"></div>
+          <div class="bdot" style="background:#febc2e;"></div>
+          <div class="bdot" style="background:#28c840;"></div>
+          <div class="browser-url">youtube.com/watch?v=...</div>
+        </div>
+        <div style="background:#1a1a2e; border:2px solid #f26721; margin:10px; border-radius:8px; padding:13px;">
+          <div style="background:#f4d47f; color:#111; font-weight:bold; font-size:12px; padding:4px 9px; border-radius:4px; margin-bottom:7px; display:inline-block;">⬇️ СКАЧАТЬ MINECRAFT БЕСПЛАТНО</div>
+          <div style="font-size:11px; color:#ccc; margin-bottom:3px;">Minecraft Free Mobile vs PC 2024</div>
+          <div style="font-size:10px; color:#888; margin-bottom:9px;">mine38.ru</div>
+          <div style="background:#f26721; color:white; padding:6px 13px; border-radius:4px; font-size:12px; font-weight:bold; display:inline-block;">УСТАНОВИТЬ →</div>
+        </div>
+      </div>
+      <div class="prac-choices">
+        <button class="prac-btn" onclick="pa(4,false,this)">✅ Настоящее</button>
+        <button class="prac-btn" onclick="pa(4,true,this)">🚩 Мошенничество</button>
+      </div>
+      <div class="feedback" id="fb4">
+        <div class="feedback-title" id="fbt4"></div>
+        <div id="fbm4"></div>
+      </div>
+      <button class="next-sc-btn" id="ns4" onclick="nextSc(5)">Следующий →</button>
+    </div>
+
+    <!-- SCENARIO 6: Friend DM — SAFE -->
+    <div class="scenario" id="sc5">
+      <div class="scenario-title">💬 Сообщение от друга — есть ли подвох?</div>
+      <div class="mock-chat">
+        <div class="chat-top">
+          <div class="chat-av" style="background:#2e8540;">X</div>
+          <div>
+            <div class="chat-name">Xoxo</div>
+            <div class="chat-status">в игре</div>
+          </div>
+        </div>
+        <div class="chat-msgs">
+          <div class="chat-msg-bubble" style="background:#2a3a2a;">вау, ты видел тот крутой манёвр! мы почти у цели, давай!</div>
+          <div style="font-size:11px; color:#666; padding:0 4px;">сегодня</div>
+        </div>
+      </div>
+      <div class="prac-choices">
+        <button class="prac-btn" onclick="pa(5,true,this)">✅ Настоящее</button>
+        <button class="prac-btn" onclick="pa(5,false,this)">🚩 Мошенничество</button>
+      </div>
+      <div class="feedback" id="fb5">
+        <div class="feedback-title" id="fbt5"></div>
+        <div id="fbm5"></div>
+      </div>
+      <button class="next-sc-btn" id="ns5" onclick="nextSc(6)">Следующий →</button>
+    </div>
+
+    <!-- SCENARIO 7: App security — SAFE -->
+    <div class="scenario" id="sc6">
+      <div class="scenario-title">🔐 Уведомление о безопасности — опасно?</div>
+      <div class="mock-email">
+        <div class="email-head">
+          <div class="email-row"><b>От:</b> security@app.com</div>
+          <div class="email-row"><b>Тема:</b> Смена пароля аккаунта</div>
+        </div>
+        <div class="email-body-text">
+          <p>Уважаемый Sam,</p>
+          <p style="margin-top:7px;">Мы обнаружили подозрительную активность в твоём аккаунте. Войди на <b>официальную страницу App</b>, чтобы сменить пароль.</p>
+          <p style="margin-top:7px; color:#888; font-size:12px;">С уважением, Служба безопасности App</p>
+        </div>
+      </div>
+      <div class="prac-choices">
+        <button class="prac-btn" onclick="pa(6,true,this)">✅ Настоящее</button>
+        <button class="prac-btn" onclick="pa(6,false,this)">🚩 Мошенничество</button>
+      </div>
+      <div class="feedback" id="fb6">
+        <div class="feedback-title" id="fbt6"></div>
+        <div id="fbm6"></div>
+      </div>
+      <button class="next-sc-btn" id="ns6" onclick="nextSc(7)">Следующий →</button>
+    </div>
+
+    <!-- SCENARIO 8: Netflix — SAFE -->
+    <div class="scenario" id="sc7">
+      <div class="scenario-title">📺 Письмо от Netflix с новинками — безопасно?</div>
+      <div class="mock-email">
+        <div class="email-head">
+          <div class="email-row"><b>От:</b> info@netflix.com</div>
+          <div class="email-row"><b>Тема:</b> Новинки на Netflix специально для тебя!</div>
+        </div>
+        <div class="email-body-text">
+          <p>Привет! Скоро выходит: <b>«Матильда»</b> по Роальду Далю.</p>
+          <p style="margin-top:7px;"><a class="email-link" href="#" title="netflix.com">Напомни мне</a> · <a class="email-link" href="#" title="netflix.com">Смотреть трейлер</a></p>
+          <p style="margin-top:7px; font-size:11px; color:#888;">Ты получаешь это письмо, т.к. подписан на обновления. От: info@netflix.com</p>
+        </div>
+      </div>
+      <div class="prac-choices">
+        <button class="prac-btn" onclick="pa(7,true,this)">✅ Настоящее</button>
+        <button class="prac-btn" onclick="pa(7,false,this)">🚩 Мошенничество</button>
+      </div>
+      <div class="feedback" id="fb7">
+        <div class="feedback-title" id="fbt7"></div>
+        <div id="fbm7"></div>
+      </div>
+      <button class="next-sc-btn" id="ns7" onclick="nextSc(-1)">Перейти к паролям →</button>
+    </div>
+
+  </div><!-- end practice-wrap -->
+</div><!-- end s6 -->
+
+<!-- 7: PASSWORD -->
+<div class="slide" id="s7">
+  <div class="info-pad">
+    <div class="page-title">🔐 Создай <span>надёжный пароль</span></div>
+    <div class="body-text">Надёжный пароль — твоя первая линия обороны. Введи пароль и посмотри, насколько он крепкий!</div>
+    <div style="display:flex; flex-wrap:wrap; gap:18px; margin-top:10px;">
+      <!-- Rules -->
+      <div style="flex:1; min-width:200px;">
+        <div style="font-weight:700; font-size:13px; margin-bottom:9px;">Правила надёжного пароля:</div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <div class="pwd-rule" id="rl0">⬜ Не менее 8 символов</div>
+          <div class="pwd-rule" id="rl1">⬜ Заглавная буква (A–Z)</div>
+          <div class="pwd-rule" id="rl2">⬜ Строчная буква (a–z)</div>
+          <div class="pwd-rule" id="rl3">⬜ Цифра (0–9)</div>
+          <div class="pwd-rule" id="rl4">⬜ Спецсимвол (!@#$%^&*)</div>
+          <div class="pwd-rule" id="rl5">⬜ Нет имени или даты рождения</div>
+        </div>
+      </div>
+      <!-- Input -->
+      <div style="flex:2; min-width:250px;">
+        <div style="font-weight:700; font-size:13px; margin-bottom:9px;">Проверь свой пароль:</div>
+        <div style="position:relative; margin-bottom:9px;">
+          <input type="password" id="pwdIn" oninput="pwd()" placeholder="Введи пароль..."
+            style="width:100%; padding:10px 42px 10px 13px; font-size:15px; border:2px solid var(--border); border-radius:8px; outline:none; font-family:inherit;"
+            onfocus="this.style.borderColor='var(--purple-dark)'" onblur="this.style.borderColor='var(--border)'">
+          <button onclick="eyeToggle()" style="position:absolute; right:11px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px;" id="eyeB">👁</button>
+        </div>
+        <div style="margin-bottom:9px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-mid); margin-bottom:3px;">
+            <span>Надёжность:</span><span id="pwdLbl" style="font-weight:700;">—</span>
+          </div>
+          <div style="background:#e8e8e8; height:9px; border-radius:5px; overflow:hidden;">
+            <div id="pwdBar" style="height:100%; width:0%; border-radius:5px; transition:width 0.4s, background 0.4s;"></div>
+          </div>
+        </div>
+        <div id="pwdHint" style="font-size:13px; color:var(--text-mid); min-height:36px; line-height:1.6;"></div>
+      </div>
+    </div>
+    <!-- Examples -->
+    <div style="margin-top:16px;">
+      <div style="font-weight:700; font-size:13px; margin-bottom:9px;">Примеры паролей:</div>
+      <div style="display:flex; flex-wrap:wrap; gap:9px; font-size:13px;">
+        <div class="notice red" style="flex:1; min-width:140px;"><b>❌ Слабые</b><br><span style="font-family:monospace; line-height:2; display:block;">123456<br>password<br>masha2012<br>кот2010</span></div>
+        <div class="notice green" style="flex:1; min-width:140px;"><b>✅ Надёжные</b><br><span style="font-family:monospace; line-height:2; display:block;">Tr0pical#Fish!<br>S@ltW@ter99!<br>Bl!ng#77Blue</span></div>
+        <div class="notice purple" style="flex:2; min-width:180px;"><b>💡 Лайфхак: фраза-пароль</b><br>Придумай фразу и возьми первые буквы:<br><em>«Я люблю есть мороженое каждое лето!»</em><br>→ <b style="font-family:monospace;">Jl3m-kl!</b> — легко запомнить!</div>
+      </div>
+    </div>
+    <div class="notice yellow" style="margin-top:12px;">🚫 <b>Никогда</b> не используй одинаковый пароль на разных сайтах. Если один взломают — все окажутся под угрозой.</div>
+  </div>
+</div>
+
+<!-- 8: 2FA -->
+<div class="slide" id="s8">
+  <div class="info-pad">
+    <div class="page-title">🛡️ <span>Двухфакторная</span> аутентификация</div>
+    <div class="body-text">Представь: даже если кто-то узнал твой пароль — он всё равно не сможет войти в твой аккаунт. Это и есть двухфакторная аутентификация (2ФА / 2FA).</div>
+    <div class="body-text"><b>Как это работает?</b> При входе система просит не только пароль, но и второе подтверждение — обычно одноразовый код.</div>
+    <div class="cards-grid" style="margin-top:12px;">
+      <div class="card"><div class="card-icon">📱</div><div class="card-title">SMS-код</div><div class="card-text">На твой телефон приходит одноразовый код. Подходит для большинства сервисов.</div></div>
+      <div class="card"><div class="card-icon">🔑</div><div class="card-title">Приложение-аутентификатор</div><div class="card-text">Google Authenticator или Яндекс.Ключ генерируют код каждые 30 секунд. Надёжнее SMS.</div></div>
+      <div class="card"><div class="card-icon">📧</div><div class="card-title">Код на e-mail</div><div class="card-text">Код приходит на привязанную почту. Убедись, что сама почта тоже защищена паролем!</div></div>
+      <div class="card"><div class="card-icon">🔐</div><div class="card-title">Физический ключ</div><div class="card-text">Специальная USB-флешка. Самый надёжный способ — используется взрослыми для важных аккаунтов.</div></div>
+    </div>
+    <div style="margin-top:16px;">
+      <div style="font-weight:700; font-size:13px; margin-bottom:10px;">Как включить 2ФА — пошагово:</div>
+      <div class="twofa-grid">
+        <div class="twofa-step"><div class="step-num">1</div><div class="step-text"><b>Войди в настройки</b> аккаунта (ВКонтакте, Google, Roblox и др.).</div></div>
+        <div class="twofa-step"><div class="step-num">2</div><div class="step-text">Найди раздел <b>«Безопасность»</b> или <b>«Конфиденциальность»</b>.</div></div>
+        <div class="twofa-step"><div class="step-num">3</div><div class="step-text">Выбери <b>«Двухфакторная аутентификация»</b> и нажми «Включить».</div></div>
+        <div class="twofa-step"><div class="step-num">4</div><div class="step-text">Выбери способ: <b>SMS или приложение</b>. Следуй инструкциям.</div></div>
+        <div class="twofa-step"><div class="step-num">5</div><div class="step-text">Сохрани <b>резервные коды</b> в надёжном месте — они помогут восстановить доступ.</div></div>
+        <div class="twofa-step"><div class="step-num">6</div><div class="step-text">Готово! Теперь при входе всегда будет запрашиваться <b>второй фактор</b>.</div></div>
+      </div>
+    </div>
+    <div class="notice green" style="margin-top:12px;">✅ <b>Важно:</b> если тебе вдруг придёт код 2ФА, который ты не запрашивал — это значит, что кто-то пытается войти в твой аккаунт. Никому не сообщай этот код!</div>
+    <div class="notice yellow" style="margin-top:8px;">💡 Попроси родителей помочь включить 2ФА на твоих основных аккаунтах — это занимает всего 5 минут!</div>
+  </div>
+</div>
+
+<!-- 9: QUIZ -->
+<div class="slide" id="s9">
+  <div class="quiz-pad">
+    <div class="page-title" style="margin-bottom:14px;">📝 Тест</div>
+    <div id="qContainer"></div>
+    <div id="qResults" style="display:none;" class="results-body">
+      <div class="res-score" id="qScore"></div>
+      <div class="res-stars" id="qStars"></div>
+      <div class="res-msg" id="qMsg"></div>
+      <button class="nav-btn next" onclick="go(10)">Далее →</button>
+    </div>
+  </div>
+</div>
+
+<!-- 10: CONGRATS -->
+<div class="slide" id="s10">
+  <div class="congrats-body">
+    <div style="font-size:56px; margin-bottom:8px;">🎉</div>
+    <div class="page-title">Поздравляем!</div>
+    <div class="body-text" style="text-align:center; max-width:460px;">Ты завершил тренажёр! Теперь ты умеешь распознавать мошенников и защищать себя онлайн.</div>
+    <div class="rules-grid">
+      <div class="rule-card"><div class="rule-icon">🤔</div><div class="rule-title">Думай, прежде чем нажать</div><div class="rule-body">Слишком хорошее предложение — ловушка.</div></div>
+      <div class="rule-card"><div class="rule-icon">🔗</div><div class="rule-title">Проверяй ссылки</div><div class="rule-body">Наведи мышку и проверь адрес внизу экрана.</div></div>
+      <div class="rule-card"><div class="rule-icon">🔐</div><div class="rule-title">Надёжный пароль</div><div class="rule-body">Длинный, с буквами, цифрами и спецсимволами.</div></div>
+      <div class="rule-card"><div class="rule-icon">🛡️</div><div class="rule-title">Включи 2ФА</div><div class="rule-body">Второй фактор защитит даже при краже пароля.</div></div>
+      <div class="rule-card"><div class="rule-icon">📥</div><div class="rule-title">Скачивай правильно</div><div class="rule-body">Только App Store, Google Play, официальный сайт.</div></div>
+      <div class="rule-card"><div class="rule-icon">🆘</div><div class="rule-title">Расскажи взрослому</div><div class="rule-body">Что-то странное — сразу расскажи родителям!</div></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end slide-container -->
+</div><!-- end main-area -->
+
+<!-- FOOTER -->
+<div class="footer">
+  <button class="nav-btn" id="prevB" onclick="nav(-1)" disabled>← Назад</button>
+  <div class="slide-dots" id="dots"></div>
+  <div style="display:flex; align-items:center; gap:7px;">
+    <button class="nav-btn next" id="nextB" onclick="nav(1)">→ Дальше</button>
+    <div class="footer-icons">
+      <button class="icon-btn" title="Звук">🔊</button>
+      <button class="icon-btn" onclick="fs()" title="Полный экран">⛶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+const TOTAL = 11;
+let cur = 0;
+const prog = [0,9,18,28,37,46,55,64,73,82,100];
+
+// Practice data: [isScam, feedbackCorrect, feedbackWrong]
+const PD = [
+  [true,  'Правильно! Нет обращения по имени, орфографические ошибки, давление «24 часа» — три признака мошенничества.', 'Ой! Нет имени, есть ошибки и давление «24 часа» — это мошенничество.'],
+  [true,  'Правильно! Ты не знаешь куда ведёт bitly-url.com. Никогда не нажимай на незнакомые ссылки!', 'Ой! Это мошенничество. Ссылка bitly-url.com может вести куда угодно, а Robux так не раздают.'],
+  [true,  'Правильно! «Бесплатно» почти всегда подозрительно. Никогда не давай свой домашний адрес незнакомцам!', 'Ой! Это ловушка. Сайт незнакомый, а давать адрес незнакомым опасно.'],
+  [true,  'Правильно! Настоящие кастинги не берут деньги заранее. «Movie Man» — явный мошенник!', 'Ой! Платить за кастинг незнакомцу — ловушка. Настоящие агенты не просят деньги вперёд.'],
+  [true,  'Правильно! Скачивать из всплывающих окон опасно. Только App Store, Google Play или официальный сайт!', 'Ой! Скачивать из рекламы очень опасно. Мошенники прячут вирусы в таких загрузках.'],
+  [false, 'Правильно! Просто игровой чат, нет ссылок и просьб о данных. Всё в порядке!', 'Ой! Это обычный чат с другом. Нет ссылок, нет просьб — всё безопасно.'],
+  [false, 'Правильно! Письмо просит зайти через официальный сайт, а не по ссылке. Это безопасно!', 'Ой! Это безопасное уведомление. Сервис просит войти через официальный сайт — это правильно.'],
+  [false, 'Правильно! Письмо с info@netflix.com, ссылки на netflix.com — всё официально!', 'Ой! Это настоящее письмо Netflix. Отправитель info@netflix.com, ссылки ведут на netflix.com.'],
+];
+let pAns = new Array(8).fill(false);
+let pScCur = 0;
+
+// Quiz
+const QQ = [
+  {q:'Друг прислал в игровом чате: «вау, крутой манёвр!» — без ссылок и просьб. Это...', opts:['Настоящее — просто чат с другом.','Мошенничество — не доверяй.'], c:0, fb:'Общение с игровыми друзьями — нормально. Нет ссылок, нет просьб о данных. Всё безопасно!'},
+  {q:'SMS: «Ты выиграл iPhone! Нажми здесь — только 24 часа!» Нет имени, есть ошибка в тексте. Это...', opts:['Настоящий конкурс!','Мошенничество — классическая ловушка.'], c:1, fb:'Нет обращения по имени, есть срочность и ошибки — три признака мошенничества.'},
+  {q:'Всплывающее окно на YouTube: «Скачать Minecraft бесплатно!» с кнопкой УСТАНОВИТЬ. Это...', opts:['Нормально — игра же бесплатная.','Опасно — из рекламы скачивать нельзя.'], c:1, fb:'Игры не скачиваются из рекламных окон. Только App Store, Google Play или minecraft.net.'},
+  {q:'Двухфакторная аутентификация нужна, чтобы...', opts:['Сделать пароль длиннее.','Защитить аккаунт, даже если пароль украли.'], c:1, fb:'Именно так! Даже зная пароль, злоумышленник не войдёт без второго фактора — кода из SMS или приложения.'},
+  {q:'Тебе вдруг пришёл код 2ФА, который ты не запрашивал. Что это значит?', opts:['Просто случайная ошибка, можно игнорировать.','Кто-то пытается войти в твой аккаунт — никому не сообщай код!'], c:1, fb:'Незапрошенный код 2ФА — тревожный сигнал. Никогда никому не передавай такой код, даже если просит «служба поддержки».'},
+];
+let qCur = 0, qScore = 0, qAns = false, qSel = -1;
+
+// ===== NAVIGATION =====
+function go(n) {
+  if (n < 0 || n >= TOTAL) return;
+  document.getElementById('s'+cur).classList.remove('active');
+  cur = n;
+  document.getElementById('s'+cur).classList.add('active');
+  document.getElementById('sc').scrollTop = 0;
+  ui();
+  if (cur === 9 && qCur === 0) renderQ();
+}
+function nav(d) { go(cur + d); }
+
+function ui() {
+  document.getElementById('prevB').disabled = cur === 0;
+  const nb = document.getElementById('nextB');
+  nb.disabled = cur === TOTAL - 1;
+  // Practice: lock next until answered
+  if (cur === 6) {
+    nb.disabled = !pAns[pScCur] || (pScCur < 7);
+    // If all scenarios answered, allow next
+    if (pScCur >= 7 && pAns[7]) nb.disabled = false;
+  }
+  if (cur === 9) nb.disabled = true;
+  // Progress
+  const p = prog[cur] || 0;
+  document.getElementById('pBar').style.width = p+'%';
+  document.getElementById('pPct').textContent = p+'%';
+  // Dots
+  const dc = document.getElementById('dots');
+  const ds = [0,1,2,3,4,5,6,7,8,9,10];
+  dc.innerHTML = ds.map(i=>`<div class="dot ${cur===i?'active':''}"></div>`).join('');
+}
+
+// ===== PRACTICE =====
+function initDots() {
+  const d = document.getElementById('pracDots');
+  d.innerHTML = '';
+  for (let i=0;i<8;i++) {
+    const el = document.createElement('div');
+    el.className = 'prac-dot'+(i===0?' current':'');
+    el.id = 'pd'+i;
+    d.appendChild(el);
+  }
+}
+
+function pa(idx, isCorrect, btn) {
+  if (pAns[idx]) return;
+  pAns[idx] = true;
+  const correct = isCorrect === PD[idx][0];
+  const sc = btn.closest('.scenario');
+  sc.querySelectorAll('.prac-btn').forEach(b => { b.disabled = true; });
+  btn.classList.add(correct ? 'correct' : 'wrong');
+  const fb = document.getElementById('fb'+idx);
+  fb.className = 'feedback show '+(correct?'ok':'err');
+  document.getElementById('fbt'+idx).className = 'feedback-title '+(correct?'green':'red');
+  document.getElementById('fbt'+idx).textContent = correct ? 'Правильно!' : 'Ой!';
+  document.getElementById('fbm'+idx).textContent = correct ? PD[idx][1] : PD[idx][2];
+  document.getElementById('ns'+idx).classList.add('show');
+  // Update dot
+  const dotEl = document.getElementById('pd'+idx);
+  if (dotEl) { dotEl.classList.remove('current'); dotEl.classList.add('done'); }
+}
+
+function nextSc(n) {
+  if (n === -1) { go(7); return; }
+  document.getElementById('sc'+(n-1)).classList.remove('active');
+  document.getElementById('sc'+n).classList.add('active');
+  pScCur = n;
+  document.getElementById('pracCounter').textContent = (n+1)+' из 8';
+  const dotEl = document.getElementById('pd'+n);
+  if (dotEl) dotEl.classList.add('current');
+  document.getElementById('sc').scrollTop = 0;
+}
+
+// ===== PASSWORD =====
+const rlLabels = ['⬜ Не менее 8 символов','⬜ Заглавная буква (A–Z)','⬜ Строчная буква (a–z)','⬜ Цифра (0–9)','⬜ Спецсимвол (!@#$%^&*)','⬜ Нет имени или даты рождения'];
+function eyeToggle() {
+  const i = document.getElementById('pwdIn');
+  i.type = i.type==='password'?'text':'password';
+  document.getElementById('eyeB').textContent = i.type==='password'?'👁':'🙈';
+}
+function pwd() {
+  const v = document.getElementById('pwdIn').value;
+  const r = [v.length>=8, /[A-Z]/.test(v), /[a-z]/.test(v), /[0-9]/.test(v), /[!@#$%^&*()\-_=+\[\]{}|;:'",.<>?\/\\`~]/.test(v), !/(?:masha|маша|dima|дима|ivan|иван|anna|аня|2010|2011|2012|2013|2014|2015|password|пароль)/i.test(v)];
+  r.forEach((ok,i)=>{
+    const el = document.getElementById('rl'+i);
+    el.style.color = ok?'var(--correct-border)':'var(--text-mid)';
+    el.textContent = (ok?'✅ ':'⬜ ')+rlLabels[i].replace(/^[✅⬜] /,'');
+  });
+  const s = r.filter(Boolean).length;
+  const bar = document.getElementById('pwdBar'), lbl = document.getElementById('pwdLbl'), hint = document.getElementById('pwdHint');
+  if (!v) { bar.style.width='0'; lbl.textContent='—'; lbl.style.color='var(--text-mid)'; hint.textContent=''; return; }
+  bar.style.width=Math.round(s/6*100)+'%';
+  if (s<=2)      { bar.style.background='#d13447'; lbl.style.color='#d13447'; lbl.textContent='Очень слабый 😬'; hint.textContent='Этот пароль легко угадать. Добавь заглавные буквы, цифры и спецсимволы.'; }
+  else if (s<=3) { bar.style.background='#f0a500'; lbl.style.color='#f0a500'; lbl.textContent='Слабый 😕'; hint.textContent='Неплохо, но можно лучше! Добавь ещё несколько типов символов.'; }
+  else if (s<=4) { bar.style.background='#e8c800'; lbl.style.color='#a07000'; lbl.textContent='Средний 🙂'; hint.textContent='Хорошее начало! Ещё 1–2 улучшения — и пароль станет надёжным.'; }
+  else if (s===5){ bar.style.background='#7cc024'; lbl.style.color='var(--correct-border)'; lbl.textContent='Хороший 👍'; hint.textContent='Отличный пароль! Осталось совсем чуть-чуть до идеала.'; }
+  else           { bar.style.background='var(--correct-border)'; lbl.style.color='var(--correct-border)'; lbl.textContent='Надёжный! 🎉'; hint.textContent='Все правила выполнены. Этот пароль очень сложно взломать!'; }
+}
+
+// ===== QUIZ =====
+function renderQ() {
+  if (qCur>=QQ.length) { showQRes(); return; }
+  qAns=false; qSel=-1;
+  const q=QQ[qCur];
+  document.getElementById('qContainer').innerHTML=`
+    <div class="quiz-meta">${qCur+1} / ${QQ.length} &nbsp;·&nbsp; Правильных: ${qScore}</div>
+    <div class="quiz-q">${q.q}</div>
+    <div class="quiz-opts" id="qOpts">${q.opts.map((o,i)=>`<button class="quiz-opt" onclick="selQ(this,${i})" data-i="${i}">${o}</button>`).join('')}</div>
+    <button class="quiz-submit" id="qSub" onclick="subQ()" disabled>Отправить</button>
+    <button class="quiz-nxt" id="qNxt" onclick="nxtQ()">${qCur<QQ.length-1?'Следующий →':'Посмотреть результат →'}</button>
+    <div class="feedback" id="qFb" style="margin-top:10px;"></div>`;
+}
+function selQ(btn,i){
+  if(qAns) return;
+  qSel=i;
+  document.querySelectorAll('.quiz-opt').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  document.getElementById('qSub').disabled=false;
+}
+function subQ(){
+  if(qAns||qSel<0) return;
+  qAns=true;
+  const q=QQ[qCur], ok=qSel===q.c;
+  if(ok) qScore++;
+  document.querySelectorAll('.quiz-opt').forEach(b=>{
+    b.disabled=true;
+    const i=parseInt(b.getAttribute('data-i'));
+    if(i===q.c) b.classList.add('ok');
+    else if(i===qSel&&!ok) b.classList.add('err');
+  });
+  const fb=document.getElementById('qFb');
+  fb.className='feedback show '+(ok?'ok':'err');
+  fb.innerHTML=`<div class="feedback-title ${ok?'green':'red'}">${ok?'Правильно!':'Ой!'}</div><div>${q.fb}</div>`;
+  document.getElementById('qSub').disabled=true;
+  document.getElementById('qNxt').classList.add('show');
+}
+function nxtQ(){ qCur++; qSel=-1; if(qCur>=QQ.length) showQRes(); else renderQ(); }
+function showQRes(){
+  document.getElementById('qContainer').style.display='none';
+  document.getElementById('qResults').style.display='flex';
+  document.getElementById('qScore').textContent=qScore+' / '+QQ.length;
+  document.getElementById('qStars').textContent=qScore>=5?'⭐⭐⭐':qScore>=3?'⭐⭐':'⭐';
+  document.getElementById('qMsg').textContent=qScore>=5?'Отлично! Ты настоящий эксперт по кибербезопасности!':qScore>=3?'Хорошая работа! Продолжай тренироваться.':'Не расстраивайся — перечитай тренажёр и попробуй ещё раз!';
+  document.getElementById('nextB').disabled=false;
+}
+
+// ===== HELPERS =====
+function trick(btn,id){
+  const c=document.getElementById(id), open=c.classList.contains('open');
+  document.querySelectorAll('.trick-body').forEach(e=>e.classList.remove('open'));
+  document.querySelectorAll('.trick-btn').forEach(e=>e.classList.remove('open'));
+  if(!open){c.classList.add('open');btn.classList.add('open');}
+}
+function tip(id){
+  document.querySelectorAll('.url-tip').forEach(e=>e.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+}
+function flag(id,btn){
+  const p=document.getElementById(id), vis=p.classList.contains('show');
+  document.querySelectorAll('.flag-popup').forEach(e=>e.classList.remove('show'));
+  if(!vis) p.classList.add('show');
+}
+function fs(){ if(!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+
+// ===== INIT =====
+initDots();
+ui();
+</script>
+</body>
+</html>
